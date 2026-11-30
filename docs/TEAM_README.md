@@ -48,7 +48,7 @@ One environment for everything (Phase 1 pipeline, Phase 2/3, demo). `uv` (`pip i
 ```bash
 # Python 3.12 (gensim does not build on 3.14)
 uv venv -p 3.12 .venv-phase2
-uv pip install -p .venv-phase2 --index-strategy unsafe-best-match -r requirements.txt   # CPU torch, gensim, NER, translation
+uv pip install -p .venv-phase2 -r requirements.txt   # CPU torch, gensim, NER, translation
 ```
 
 To run the Phase 1 pipeline with it: `PYTHON=.venv-phase2/bin/python bash scripts/run_phase1.sh`.

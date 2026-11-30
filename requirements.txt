@@ -1,11 +1,12 @@
 # All phases + demo. Python 3.12 (gensim does not build on 3.14), Linux or Windows.
 #   uv venv -p 3.12 .venv-phase2
-#   uv pip install -p .venv-phase2 --index-strategy unsafe-best-match -r requirements.txt
+#   uv pip install -p .venv-phase2 -r requirements.txt
 #   (or: python3.12 -m venv .venv-phase2 && .venv-phase2/bin/pip install -r requirements.txt)
 # OCR (Phase 1 e-paper fetch) also needs Tesseract 5 with mar + hin traineddata.
-# The extra index gives the CPU-only torch build (~200 MB instead of the multi-GB CUDA one).
-# uv needs --index-strategy unsafe-best-match because that index also lists old numpy etc.
---extra-index-url https://download.pytorch.org/whl/cpu
+# Python 3.11 or older will NOT work: numpy 2.5.5 and scipy 1.18.1 need >= 3.12.
+# find-links supplies only the CPU-only torch build (~200 MB instead of the multi-GB CUDA one);
+# every other package comes from PyPI.
+--find-links https://download.pytorch.org/whl/cpu/torch/
 
 # Phase 1: corpus pipeline
 numpy==2.5.5
