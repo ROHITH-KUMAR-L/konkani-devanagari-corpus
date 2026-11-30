@@ -20,3 +20,5 @@ rebuild_all.done
 # python scripts/ocr_quality_check.py --epaper --render
 data/eval/ocr_gold/epaper/images/
 rerun_phase23.log
+konkani_models
+TEAM_README.md
