@@ -572,7 +572,8 @@ def sample(model, V, n, max_units, temperature, top_k, gen, device):
             logits = model.out.full_logprob(h)[0] / temperature
             logits[UNK] = -float("inf")
             v, i = torch.topk(logits, top_k)
-            nxt = int(i[torch.multinomial(F.softmax(v, -1), 1, generator=gen)])
+            # sample on CPU: the seeded generator is a CPU one, so this also works on a GPU
+            nxt = int(i.cpu()[torch.multinomial(F.softmax(v, -1).cpu(), 1, generator=gen)])
             if nxt == EOS:
                 break
             seq.append(nxt)
