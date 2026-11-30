@@ -5,6 +5,8 @@ Reads data/processed/by_category/*/sentences.tsv -> writes data/splits/{train,de
 Whole documents go to one split, so no book, newspaper issue or Wikipedia shard
 is in both train and test. Per category, documents are shuffled with a fixed seed;
 dev and test each get 10% (at least 1 if the category has >= 3 documents).
+Then every dev/test sentence of >= MIN_DEDUP_WORDS words that also occurs in train
+(whitespace-normalised, exact) is dropped from dev/test, never from train.
 The balanced copy (PRD FR-C6) caps every category at --max-share (60%) of the tokens
 by keeping evenly spaced documents in doc_id order (for news: spread over all dates).
 
@@ -21,6 +23,7 @@ from pathlib import Path
 from corpus_utils import CATEGORIES
 
 SEED = 2026
+MIN_DEDUP_WORDS = 8     # shorter repeats ("होय", headings) are natural and stay
 
 
 def main():
@@ -58,6 +61,7 @@ def main():
             # first n_test shuffled documents -> test, next n_dev -> dev, the rest -> train
             split_of[d] = "test" if i < n_test else "dev" if i < n_test + n_dev else "train"
 
+    docs, dropped = drop_cross_split_duplicates(docs, split_of)
     balanced = select_balanced(docs, cat_of, args.max_share)
     (out / "balanced").mkdir(exist_ok=True)
     handles = {s: open(out / f"{s}.txt", "w", encoding="utf-8", newline="\n") for s in ("train", "dev", "test")}
@@ -91,10 +95,38 @@ def main():
     bt = sum(bal_tok.values())
     print(f"balanced subset (max share {args.max_share:.0%}): {len(balanced)} docs, {bt:,} tokens; "
           + ", ".join(f"{c} {100 * t / bt:.1f}%" for c, t in sorted(bal_tok.items())))
-    summary = {"seed": SEED, "max_share": args.max_share,
+    for s in ("dev", "test"):
+        print(f"cross-split dedup: dropped {dropped[s]['sentences']:,} {s} sentences ({dropped[s]['tokens']:,} tokens)")
+    summary = {"seed": SEED, "max_share": args.max_share, "min_dedup_words": MIN_DEDUP_WORDS,
+               "cross_split_dropped": dropped,
                "splits": {s: dict(zip(["documents", "sentences", "tokens"], totals[s])) for s in ("train", "dev", "test")},
                "balanced": {"documents": len(balanced), "tokens": bt, "category_tokens": dict(sorted(bal_tok.items()))}}
     Path(args.summary).write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+
+
+def norm(sentence):
+    return " ".join(sentence.split())
+
+
+def drop_cross_split_duplicates(docs, split_of, min_words=MIN_DEDUP_WORDS):
+    """Remove long dev/test sentences that also occur in train. Returns (docs, dropped counts)."""
+    train = {norm(sent) for d, v in docs.items() if split_of[d] == "train" for sent, _ in v}
+    dropped = {s: {"sentences": 0, "tokens": 0} for s in ("dev", "test")}
+    out = {}
+    for d, v in docs.items():
+        s = split_of[d]
+        if s == "train":
+            out[d] = v
+            continue
+        kept = []
+        for sent, n in v:
+            if len(sent.split()) >= min_words and norm(sent) in train:
+                dropped[s]["sentences"] += 1
+                dropped[s]["tokens"] += n
+            else:
+                kept.append((sent, n))
+        out[d] = kept
+    return out, dropped
 
 
 def select_balanced(docs, cat_of, max_share):
@@ -119,6 +151,8 @@ def select_balanced(docs, cat_of, max_share):
                 chosen = [ids[int(i * step)] for i in range(n)]
                 if sum(tok[d] for d in chosen) <= cap:
                     break
+            if not (set(ids) - set(chosen)) & keep:
+                continue                # already down to one document: nothing more to drop
             keep -= set(ids) - set(chosen)
             changed = True
             break

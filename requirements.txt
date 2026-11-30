@@ -18,6 +18,8 @@ pymupdf==1.28.2           # PDF rendering / text layer (fetch_epaper.py); 2.x ad
 pytesseract==0.3.13       # OCR (fetch_epaper.py)
 pillow==13.0.0
 requests==2.34.2          # e-paper download
+pyarrow==26.0.1           # reads the Sangraha / FineWeb-2 parquet files
+huggingface_hub==0.36.2   # downloading those corpora
 
 # Phase 2/3: tokenisers, embeddings, LMs, NER
 scipy==1.18.1             # embedding eval (Spearman)

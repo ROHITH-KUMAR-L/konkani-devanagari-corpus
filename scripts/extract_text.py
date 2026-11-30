@@ -11,6 +11,7 @@ Sources gathered:
   data/interim/02_news_and_media/epaper/<TITLE>/<date>_<id>.txt       e-paper OCR (fetch_epaper.py)
   data/interim/08_ldcil_gold_sample/*.txt                             LDC-IL gold sample (extract_ldcil.py)
   data/raw/06_web_articles/wikipedia/*.xml.bz2                        Konkani Wikipedia dump
+  data/raw/09_sangraha, 10_fineweb2, 11_indicmonodoc                  web-crawl corpora, one doc per source doc
 
 Usage:
     python scripts/extract_text.py --out data/interim/iter0
@@ -35,6 +36,9 @@ LDCIL_DIR = "data/interim/08_ldcil_gold_sample"
 WIKI_DIR = "data/raw/06_web_articles/wikipedia"
 WIKI_SHARDS = 20          # wiki articles are grouped into shards so splits stay document-level
 WIKI_MIN_DEVA = 0.7       # skip Romi (Roman-script) and other non-Devanagari articles
+SANGRAHA = "data/raw/09_sangraha/verified/gom/*.parquet"
+FINEWEB2 = "data/raw/10_fineweb2/data/gom_Deva/*/*.parquet"
+INDICMONODOC = "data/raw/11_indicmonodoc/gom/shard-*.txt"
 
 
 def slug(name):
@@ -102,25 +106,45 @@ def wiki_articles(dump):
                 yield title, body
 
 
-# --------------------------------------------------------------- main
+# --------------------------------------------------------------- web-crawl corpora
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default="data/interim/iter0")
-    ap.add_argument("--manifest", default="metadata/documents.csv")
-    args = ap.parse_args()
-    out = ROOT / args.out
-    excluded = load_excluded()
-    rows = []
+def parquet_texts(pattern):
+    """Yield the text column of every parquet file matching the glob, in file then row order."""
+    import pyarrow.parquet as pq  # only needed for these sources
 
-    def add(cat, doc_id, text, source_type, source_path, title):
-        """Write one document to the tree and add its row to the manifest."""
-        # OCR text is NFC-normalised later, in clean_text.py
-        text = unicodedata.normalize("NFC", fix_encoding(text)) if source_type == "wikipedia" else fix_encoding(text)
-        write_doc(out / cat / f"{doc_id}.txt", text)
-        rows.append({"doc_id": doc_id, "category": cat, "source_type": source_type,
-                     "source_path": source_path, "title": title, "tokens": len(tokenize(text))})
+    for p in sorted(ROOT.glob(pattern)):
+        pf = pq.ParquetFile(p)
+        for batch in pf.iter_batches(columns=["text"], batch_size=1000):
+            for t in batch.column("text").to_pylist():
+                yield p, t
 
+
+def indicmonodoc_docs(path):
+    """Yield the documents of one IndicMonoDoc shard (<DOC_START> ... <DOC_END> blocks)."""
+    text = path.read_text(encoding="utf-8")
+    for block in re.findall(r"<DOC_START>(.*?)<DOC_END>", text, flags=re.S):
+        if block.strip():
+            yield block.strip()
+
+
+def add_web_sources(add):
+    """Add Sangraha, FineWeb-2 and IndicMonoDoc documents (category 06_web_articles)."""
+    for pattern, prefix, source_type, label in [
+            (SANGRAHA, "sangraha", "sangraha", "Sangraha verified/gom"),
+            (FINEWEB2, "fineweb2", "fineweb2", "FineWeb-2 gom_Deva")]:
+        for i, (p, t) in enumerate(parquet_texts(pattern)):
+            if t and t.strip():
+                add("06_web_articles", f"{prefix}_{i:05d}", t.strip() + "\n", source_type,
+                    p.relative_to(ROOT).as_posix(), f"{label} doc {i:05d}")
+    for p in sorted(ROOT.glob(INDICMONODOC)):
+        n = re.sub(r"\D", "", p.stem)
+        for i, body in enumerate(indicmonodoc_docs(p)):
+            add("06_web_articles", f"imd_s{n}_{i:04d}", body + "\n", "indicmonodoc",
+                p.relative_to(ROOT).as_posix(), f"IndicMonoDoc gom shard {n} doc {i:04d}")
+
+
+def add_core_sources(add, excluded):
+    """Add books, textbook OCR, e-paper OCR, the LDC-IL sample and Wikipedia."""
     for rel, cat, prefix in BOOK_DIRS:
         for p in sorted((ROOT / rel).glob("*.txt")):
             if p.resolve() in excluded:
@@ -155,6 +179,33 @@ def main():
         for i, arts in enumerate(shards):
             add("06_web_articles", f"wiki_gom_{i:02d}", "\n\n".join(arts) + "\n", "wikipedia",
                 dump.relative_to(ROOT).as_posix(), f"Konkani Wikipedia shard {i:02d} ({len(arts)} articles)")
+
+
+# --------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", default="data/interim/iter0")
+    ap.add_argument("--manifest", default="metadata/documents.csv")
+    ap.add_argument("--only-web", action="store_true", help="only the 09-11 web-crawl sources (quick check)")
+    args = ap.parse_args()
+    out = ROOT / args.out
+    excluded = load_excluded()
+    rows = []
+
+    def add(cat, doc_id, text, source_type, source_path, title):
+        """Write one document to the tree and add its row to the manifest."""
+        # OCR text is NFC-normalised later, in clean_text.py
+        text = unicodedata.normalize("NFC", fix_encoding(text)) if source_type == "wikipedia" else fix_encoding(text)
+        write_doc(out / cat / f"{doc_id}.txt", text)
+        rows.append({"doc_id": doc_id, "category": cat, "source_type": source_type,
+                     "source_path": source_path, "title": title, "tokens": len(tokenize(text))})
+
+    if args.only_web:
+        add_web_sources(add)
+    else:
+        add_core_sources(add, excluded)
+        add_web_sources(add)
 
     manifest = ROOT / args.manifest
     with open(manifest, "w", encoding="utf-8", newline="") as f:

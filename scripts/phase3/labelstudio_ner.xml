@@ -1,0 +1,16 @@
+<!-- Label Studio config for Konkani NER (docs/ner_guidelines.md).
+     Import tasks from ner_gold_sample.py (labelstudio_*.json); export JSON and
+     convert with ner_labelstudio_convert.py. granularity="word" snaps spans to
+     whole tokens; tokens are separated by single spaces. -->
+<View>
+  <Header value="$sent_id ($category)"/>
+  <Labels name="label" toName="text">
+    <Label value="PER" background="#e6194b" hotkey="p"/>
+    <Label value="LOC" background="#3cb44b" hotkey="l"/>
+    <Label value="ORG" background="#4363d8" hotkey="o"/>
+    <Label value="MISC" background="#f58231" hotkey="m"/>
+    <Label value="DATE" background="#911eb4" hotkey="d"/>
+  </Labels>
+  <Text name="text" value="$text" granularity="word"/>
+  <TextArea name="notes" toName="text" placeholder="Notes (tokenisation problems, doubtful cases)" rows="2" editable="true"/>
+</View>
