@@ -74,15 +74,25 @@ def require_text(value, name):
 
 def api_langid(text):
     text = require_text(text, "text")
+    from clean_text import LATIN_WORD, OTHER_LETTER, fix_line, is_junk, normalise
     from validate_konkani import judge
     out = []
-    for para in [p for p in text.split("\n") if p.strip()]:
-        reason, n, bad, (k, m, h) = judge(para)
+    # Same order as the pipeline: clean_text (iteration 1) drops junk lines and strips
+    # Latin / other-script words, then validate_konkani (iteration 2) judges what is left.
+    for para in [p for p in normalise(text).split("\n") if p.strip()]:
         ratio, _ = devanagari_ratio(para)
+        removed = LATIN_WORD.findall(para) + OTHER_LETTER.findall(LATIN_WORD.sub(" ", para))
+        if is_junk(para):
+            reason, n, bad, (k, m, h), cleaned = "junk", len(tokenize(para)), 0, (0, 0, 0), para
+        else:
+            cleaned = fix_line(para)
+            reason, n, bad, (k, m, h) = judge(cleaned)
         label = {"marathi": "Marathi", "hindi": "Hindi", "orthography": "OCR garbage",
-                 "numeric": "Number table"}.get(reason, "Konkani" if k else "Konkani (no markers)")
-        out.append(dict(text=para, label=label, kept=reason is None, konkani=k, marathi=m, hindi=h,
-                        tokens=n, invalid=bad, deva=round(ratio * 100, 1)))
+                 "numeric": "Number table", "junk": "under 70% Devanagari or boilerplate"
+                 }.get(reason, "Konkani" if k else "Konkani (no markers)")
+        out.append(dict(text=cleaned, label=label, kept=reason is None, konkani=k, marathi=m, hindi=h,
+                        tokens=n, invalid=bad, deva=round(ratio * 100, 1),
+                        removed=removed if reason != "junk" else []))
     return {"paragraphs": out}
 
 

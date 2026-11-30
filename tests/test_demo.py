@@ -19,6 +19,13 @@ class DemoInputTests(unittest.TestCase):
         segmented = app.api_segment("पयलें वाक्य. दुसरें वाक्य!")
         self.assertEqual(len(segmented["sentences"]), 2)
 
+    def test_language_check_strips_latin_and_rejects_mostly_latin_lines(self):
+        mixed = app.api_langid("एक दीस म्हाका भोव रंजक माहिती दिली.hbh h bbbb")["paragraphs"][0]
+        self.assertEqual(mixed["removed"], ["hbh", "h", "bbbb"])
+        self.assertNotIn("hbh", mixed["text"])
+        latin = app.api_langid("hello this is English आनी")["paragraphs"][0]
+        self.assertFalse(latin["kept"])
+
     def test_blank_similarity_and_search_inputs_are_rejected_without_loading_models(self):
         with self.assertRaisesRegex(ValueError, "all three analogy terms"):
             app.api_similar(" ")

@@ -43,6 +43,7 @@ function Result({ id, data, onSelect, translations }) {
     return <article className="result" key={i}>
       <div className="result-head"><strong className={`verdict ${p.kept && p.konkani ? "positive" : p.kept ? "uncertain" : "negative"}`}>{verdict}</strong><span>{p.kept ? p.konkani ? "Passed the corpus filter" : "Passed the filter without language evidence" : `Rejected by the corpus filter (${p.label})`}</span></div>
       <p className="deva result-text">{p.text}</p>
+      {p.removed?.length > 0 && <p className="detail">Removed before checking (not Devanagari): {p.removed.join(" ")}</p>}
       <p className="detail">{p.konkani ? `Konkani markers: ${p.konkani}` : "No language markers found"} · Marathi markers: {p.marathi} · Hindi markers: {p.hindi} · Devanagari: {p.deva}% · {p.invalid} malformed words</p>
     </article>;
   })}</div>;
