@@ -1,5 +1,7 @@
 # Scale-up plan (drafted 2026-11-30)
 
+**Status (30 Nov, 22:30):** items 1 and 2 (Sangraha, FineWeb-2, IndicMonoDoc) done except the extended neural LM run, which is in progress; tooling for 3 and 4 is in place. Waiting on people: IndicCorp v2 access request, gold annotation. Details: [progress_log.md](progress_log.md#scale-up-round-in-progress-30-nov-2026).
+
 Four workstreams. Order: **1 → 2 → 3 ∥ 4** (3 and 4 can run in parallel once 1 is done). Numbers marked *est.* are estimates, not measurements.
 
 ## 1. Rerun the pipeline with the review fixes (≈2.5 h, one machine)

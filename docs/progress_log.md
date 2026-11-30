@@ -92,6 +92,21 @@ Held-out segmentation F1 0.990. The previous run (289 issues) gave 6.06M tokens.
 - Silver annotation of 300 sentences (AI first pass, **team must verify**): `data/eval/ner/silver_{all,dev,test}.conll`, 350 entities.
 - Baselines (`scripts/phase3/ner_baselines.py`): gazetteer + rules F1 0.494, CRF F1 0.383 on the silver test half (rerun 2026-11-30 with the two-token context features). PER recall is very low. Write-up: [docs/phase3_ner.md](phase3_ner.md).
 
+## Scale-up round (in progress, 30 Nov 2026)
+
+**Why:** a code review found cleaning bugs that changed the corpus (the dedup key ignored vowel signs and merged different paragraphs; the danda rule joined lines), 3,568 sentences shared between train and test, and a corpus too small for neural models. Plan and reasons: [docs/scale_up_plan.md](scale_up_plan.md).
+
+**Done:**
+- Three new Devanagari Konkani sources added (raw files kept out of git): AI4Bharat Sangraha `verified/gom` (CC-BY-4.0), FineWeb-2 `gom_Deva`, IITB-IndicMonoDoc `gom`.
+- Dev/test sentences of 8+ words that also occur in train are dropped (`make_splits.py`): 11,320 dev and 7,557 test sentences.
+- Full rebuild (`scripts/rerun_all.sh`): corpus 10.51M → **15.35M tokens**, 613 → 21,697 documents; splits 12.39M / 1.41M / 1.30M. Old outputs kept in `../backup_nov30_pre_rerun` and git tag `pre-rerun-2026-11-30`.
+- New results: word mKN 4-gram 484 → 481, subword mKN 5-gram 1,121 → 894, FastText Spearman 0.466 → 0.469. NER unchanged (same eval set).
+- Gold-NER and transformer tooling: `ner_gold_sample.py`, Label Studio config + converter, `ner_agreement.py` (Cohen's κ, span F1), `ner_transformer.py`, `dapt_mlm.py`, `notebooks/phase3_ner_colab.ipynb`.
+
+**Running now:** the 25-minute LSTM and Transformer runs on the new splits (`results/phase3/extended`), so the headline neural numbers can be compared with the old 1,389 / 1,587.
+
+**Next:** refresh all doc tables and zips; request IndicCorp v2 access (gated); team labels 800 gold NER sentences in Label Studio; fine-tune IndicBERTv2 (primary) and MuRIL on a free GPU.
+
 ---
 
 ## Still to do
