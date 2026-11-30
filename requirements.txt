@@ -1,9 +1,32 @@
-# Phase 1 pipeline (Python >= 3.10). OCR also needs Tesseract 5 with mar + hin traineddata.
-rapidfuzz==3.14.6        # ocr_quality_check.py
-numpy==2.5.4             # analysis, MinHash dedup
-matplotlib==3.11.2       # plots
-mwparserfromhell==0.7.2  # Konkani Wikipedia extraction
-pymupdf==2.1             # PDF rendering / text layer (fetch_epaper.py)
-pytesseract==0.3.13      # OCR (fetch_epaper.py)
+# All phases + demo. Python 3.12 (gensim does not build on 3.14), Linux or Windows.
+#   uv venv -p 3.12 .venv-phase2
+#   uv pip install -p .venv-phase2 --index-strategy unsafe-best-match -r requirements.txt
+#   (or: python3.12 -m venv .venv-phase2 && .venv-phase2/bin/pip install -r requirements.txt)
+# OCR (Phase 1 e-paper fetch) also needs Tesseract 5 with mar + hin traineddata.
+# The extra index gives the CPU-only torch build (~200 MB instead of the multi-GB CUDA one).
+# uv needs --index-strategy unsafe-best-match because that index also lists old numpy etc.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Phase 1: corpus pipeline
+numpy==2.5.5
+matplotlib==3.11.2        # plots
+rapidfuzz==3.14.6         # ocr_quality_check.py
+mwparserfromhell==0.7.2   # Konkani Wikipedia extraction
+pymupdf==2.1              # PDF rendering / text layer (fetch_epaper.py)
+pytesseract==0.3.13       # OCR (fetch_epaper.py)
 pillow==13.0.0
-requests==2.34.2         # e-paper download
+requests==2.34.2          # e-paper download
+
+# Phase 2/3: tokenisers, embeddings, LMs, NER
+scipy==1.18.1             # embedding eval (Spearman)
+gensim==4.4.0             # word2vec / FastText
+sentencepiece==0.2.3      # BPE / unigram tokenisers
+torch==2.15.0+cpu         # LSTM / Transformer LMs (CPU build)
+scikit-learn==1.9.1
+sklearn-crfsuite==0.5.0   # NER CRF baseline
+python-crfsuite==0.9.12
+seqeval==1.2.2            # NER F1
+
+# Demo "Translate to English" (optional; IndicTrans2 is gated on Hugging Face)
+transformers==4.49.0      # IndicTransToolkit needs < 4.50
+IndicTransToolkit==1.1.1

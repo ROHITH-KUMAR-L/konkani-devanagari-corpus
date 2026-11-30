@@ -20,7 +20,7 @@ Status: **setup only.** The labels used here are an AI first-pass *silver* annot
 | `results/phase3/ner_cv.csv` | 5-fold CV over all 300 silver sentences |
 | `results/phase3/ner_test_predictions.tsv` | Token-level gold vs. every system on silver_test, for error analysis |
 
-Reproduce (Python 3.12 venv with `scripts/phase3/requirements-ner.txt`):
+Reproduce (Python 3.12 venv with `requirements.txt`):
 
 ```bash
 PY=.venv-phase2/bin/python
