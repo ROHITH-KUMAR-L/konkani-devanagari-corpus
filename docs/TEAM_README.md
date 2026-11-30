@@ -51,6 +51,8 @@ uv venv -p 3.12 .venv-phase2
 uv pip install -p .venv-phase2 -r requirements.txt   # CPU torch, gensim, NER, translation
 ```
 
+Windows: `py -3.12 -m venv .venv-phase2`, then `.venv-phase2\Scripts\pip install -r requirements.txt` (or the `uv` lines above). `IndicTransToolkit` has no Windows wheel and needs Microsoft C++ Build Tools to compile, so `requirements.txt` skips it on Windows; only the demo's translation buttons are affected. macOS is not supported. The `.sh` scripts need bash (Git Bash on Windows).
+
 To run the Phase 1 pipeline with it: `PYTHON=.venv-phase2/bin/python bash scripts/run_phase1.sh`.
 
 On Windows replace `.venv-phase2/bin/python` with `.venv-phase2\Scripts\python` in the commands below.
@@ -67,7 +69,7 @@ Tabs: Overview, Language check, Sentences, Corpus search, Tokenisers, Autocomple
 
 **English translation (optional).** The "Translate to English" buttons use AI4Bharat's IndicTrans2, an outside pretrained model:
 
-1. `transformers` and `IndicTransToolkit` are already in `requirements.txt`.
+1. `transformers` and `IndicTransToolkit` are already in `requirements.txt` (on Windows, `IndicTransToolkit` must be installed by hand with C++ Build Tools: `pip install IndicTransToolkit==1.1.1`).
 2. Create a Hugging Face account and click **Agree** on https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M (the model is gated).
 3. Create a Read token at https://huggingface.co/settings/tokens and run `.venv-phase2/bin/hf auth login`.
 
@@ -78,7 +80,7 @@ The first translation downloads about 1 GB. Every other tab works without this.
 ```bash
 bash scripts/run_phase2_lm.sh            # tokenisers + n-gram LMs      (~3 min)
 bash scripts/run_phase2_embeddings.sh    # word2vec / FastText / GloVe   (~25 min)
-bash scripts/run_phase3_lm.sh            # neural LMs, installs torch CPU (~25 min)
+bash scripts/run_phase3_lm.sh            # neural LMs, CPU torch          (~25 min)
 ```
 
 Results go to `results/phase2/` and `results/phase3/`. Write-ups: `docs/phase2_lm.md`, `docs/phase2_embeddings.md`, `docs/phase3_neural_lm.md`, `docs/phase3_ner.md`.

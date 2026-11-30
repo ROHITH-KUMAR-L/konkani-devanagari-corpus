@@ -1,7 +1,8 @@
-# All phases + demo. Python 3.12 (gensim does not build on 3.14), Linux or Windows.
+# All phases + demo. Python 3.12 only (gensim does not build on 3.14), Linux or Windows (macOS unsupported).
 #   uv venv -p 3.12 .venv-phase2
 #   uv pip install -p .venv-phase2 -r requirements.txt
-#   (or: python3.12 -m venv .venv-phase2 && .venv-phase2/bin/pip install -r requirements.txt)
+#   (or: python3.12 -m venv .venv-phase2, then .venv-phase2/bin/pip install -r requirements.txt;
+#    on Windows: py -3.12 -m venv .venv-phase2, then .venv-phase2\Scripts\pip install -r requirements.txt)
 # OCR (Phase 1 e-paper fetch) also needs Tesseract 5 with mar + hin traineddata.
 # Python 3.11 or older will NOT work: numpy 2.5.5 and scipy 1.18.1 need >= 3.12.
 # find-links supplies only the CPU-only torch build (~200 MB instead of the multi-GB CUDA one);
@@ -13,7 +14,7 @@ numpy==2.5.5
 matplotlib==3.11.2        # plots
 rapidfuzz==3.14.6         # ocr_quality_check.py
 mwparserfromhell==0.7.2   # Konkani Wikipedia extraction
-pymupdf==2.1              # PDF rendering / text layer (fetch_epaper.py)
+pymupdf==1.28.2           # PDF rendering / text layer (fetch_epaper.py); 2.x adds onnxruntime + layout deps we do not use
 pytesseract==0.3.13       # OCR (fetch_epaper.py)
 pillow==13.0.0
 requests==2.34.2          # e-paper download
@@ -30,4 +31,7 @@ seqeval==1.2.2            # NER F1
 
 # Demo "Translate to English" (optional; IndicTrans2 is gated on Hugging Face)
 transformers==4.49.0      # IndicTransToolkit needs < 4.50
-IndicTransToolkit==1.1.1
+# IndicTransToolkit ships no Windows wheel: its sdist compiles Cython and needs MSVC Build Tools,
+# so it is skipped on Windows (translation is then unavailable; everything else works).
+# To try it anyway on Windows with Build Tools installed: pip install IndicTransToolkit==1.1.1
+IndicTransToolkit==1.1.1; sys_platform != "win32"

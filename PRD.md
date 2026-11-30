@@ -172,7 +172,7 @@ Priority: **P0** is required to pass Phase 1, **P1** is strongly expected, **P2*
 | NFR-2 **Reproducibility** | Each stage is one script with CLI arguments and fixed random seeds; the pipeline re-runs from `data/raw` end to end |
 | NFR-3 **Traceability** | Every output line traces back to a `doc_id` → `sources.csv` |
 | NFR-4 **Performance** | The full Phase 1 pipeline (excluding OCR) runs in under 30 minutes on a team laptop; OCR is batch-run once and cached in `data/interim/` |
-| NFR-5 **Portability** | Runs on Windows and Linux with Python ≥ 3.10; dependencies pinned in `requirements.txt` |
+| NFR-5 **Portability** | Runs on Windows and Linux with Python 3.12 (macOS not supported); dependencies pinned in one `requirements.txt`, checked by CI on both OSes |
 | NFR-6 **Code quality** | Scripts are small and single-purpose, with a usage docstring; no hard-coded absolute paths |
 | NFR-7 **Legal/ethical** | Copyrighted texts are used for non-commercial academic research only; licences are recorded; repo visibility is reviewed before release |
 | NFR-8 **Versioning** | Corpus releases are tagged (`corpus-v1.0`, …); large derived files (`data/processed`, `data/splits`, `data/interim/iter*`) are kept out of git and shared inside the team as a zip |

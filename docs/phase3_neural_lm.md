@@ -13,7 +13,7 @@ bash scripts/run_phase3_lm.sh --models lstm transformer --budget lstm=25 transfo
     --eval-every 300 --out results/phase3/extended --models-dir data/models/extended   # the longer run of §3.2
 ```
 
-The script installs the PyTorch CPU wheel into `.venv-phase2` if it is missing (`pip`, or `uv pip` for uv-made venvs without pip). It then runs three steps:
+PyTorch (CPU build) comes from `requirements.txt`; the script installs an unpinned CPU wheel only as a fallback if `torch` is missing. It then runs three steps:
 
 | Step | Script | Outputs |
 |---|---|---|

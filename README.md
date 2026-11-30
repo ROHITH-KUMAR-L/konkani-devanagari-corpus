@@ -233,7 +233,7 @@ konkani-devanagari-corpus/
 │                              # clean_log.csv, quality_checks.csv, dedup_log.csv, ldcil_sample_metadata.csv, data_dictionary.md
 ├── results/                   # final stats (top level) + iter0/ iter1/ iter2/, plots/, ocr_quality/
 ├── docs/                      # report.md + data_cleaning_log.md (generated), templates/, collection_guidelines.md, references/
-├── requirements.txt           # all phases + demo (Python 3.12)
+├── requirements.txt           # all phases + demo (Python 3.12, Linux/Windows)
 └── README.md
 ```
 
@@ -248,7 +248,7 @@ Column-level descriptions of every file: [metadata/data_dictionary.md](metadata/
 | `konkani_corpus_processed.zip` | 268 MB | `data/processed`, `data/splits`, report, data dictionary, [TEAM_README.md](docs/TEAM_README.md) |
 | `konkani_models.zip` | 717 MB | `data/models` (tokenisers, word vectors, neural LMs), needed for the demo without retraining |
 
-Clone the repo and unzip both **inside the repo folder**; the full steps (environments, demo, translation login) are in [docs/TEAM_README.md](docs/TEAM_README.md). Alternatively rebuild everything: `scripts/run_phase1.sh` (needs only the committed `data/raw` + `data/interim` text), then the Phase 2/3 scripts.
+Clone the repo and unzip both **inside the repo folder**; the full steps (environments, demo, translation login) are in [docs/TEAM_README.md](docs/TEAM_README.md). Alternatively rebuild everything: `bash scripts/run_phase1.sh` (needs only the committed `data/raw` + `data/interim` text), then the Phase 2/3 scripts.
 
 To make new zips (sender):
 
@@ -392,8 +392,12 @@ Data prep for Phase 2 (done at the end of Phase 1): fixed train/dev/test split b
 ## 8. How to run
 
 ```bash
-python3.12 -m venv .venv-phase2 && . .venv-phase2/bin/activate   # Windows: .venv-phase2\Scripts\activate
-pip install -r requirements.txt                   # one env for every phase and the demo
+# Python 3.12 only; Linux and Windows (macOS is not supported). One env for every phase and the demo.
+uv venv -p 3.12 .venv-phase2 && uv pip install -p .venv-phase2 -r requirements.txt   # fastest
+# or: python3.12 -m venv .venv-phase2 && .venv-phase2/bin/pip install -r requirements.txt
+# Windows: py -3.12 -m venv .venv-phase2, then .venv-phase2\Scripts\pip install -r requirements.txt
+#   (IndicTransToolkit is skipped on Windows: no wheel, needs MSVC; only demo translation is affected)
+# The .sh scripts need bash (Linux, or Git Bash on Windows).
 # OCR needs Tesseract 5 with mar + hin traineddata
 #   Fedora: sudo dnf install tesseract tesseract-langpack-mar tesseract-langpack-hin
 #   Windows: winget install UB-Mannheim.TesseractOCR, traineddata in ~/tessdata
@@ -404,11 +408,13 @@ python scripts/ocr_quality_check.py               # OCR CER/WER vs LDC-IL gold �
 python scripts/fetch_epaper.py fetch              # all free Bhaangarbhuin issues (~18 h, resumable)
 python scripts/fetch_epaper.py ocr --pdf-dir data/raw/03_education_science \
     --out data/interim/03_education_science --dpi 300 --force-ocr
-curl -o data/raw/06_web_articles/wikipedia/gomwiki-latest-pages-articles.xml.bz2 \
-    https://dumps.wikimedia.org/gomwiki/latest/gomwiki-latest-pages-articles.xml.bz2
+# The 2026-11-01 gomwiki dump is committed; download a new one only to replace it
+# (extract_text.py reads every *.xml.bz2 in that folder, so keep just one):
+# curl -o data/raw/06_web_articles/wikipedia/gomwiki-latest-pages-articles.xml.bz2 \
+#     https://dumps.wikimedia.org/gomwiki/latest/gomwiki-latest-pages-articles.xml.bz2
 
 # 2. Everything else: cleaning iterations, analyses, segmentation, lengths, splits, report (~2 min)
-scripts/run_phase1.sh                             # PYTHON=.venv/bin/python scripts/run_phase1.sh
+PYTHON=.venv-phase2/bin/python bash scripts/run_phase1.sh   # default PYTHON is `python` (an active venv)
 
 file data/processed/combined/*.txt                # must say: UTF-8 text (no CRLF)
 ```
