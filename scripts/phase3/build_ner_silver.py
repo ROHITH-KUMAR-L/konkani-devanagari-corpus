@@ -30,6 +30,7 @@ HEADER = [
 
 
 def parse_spans(path):
+    """sent_id -> list of (TYPE, [tokens]) from the silver span file."""
     ann = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.startswith("#") or not line.strip():
@@ -45,6 +46,7 @@ def parse_spans(path):
 
 
 def apply(sent, items):
+    """Return a copy of sent with BIO tags for each listed span (first untagged match)."""
     tags = ["O"] * len(sent.tokens)
     for typ, seq in items:
         n = len(seq)
@@ -80,7 +82,7 @@ def main():
     for c in sorted(by_cat):
         items = by_cat[c][:]
         rng.shuffle(items)
-        h = (len(items) + 1) // 2
+        h = (len(items) + 1) // 2      # odd counts: the extra sentence goes to dev
         dev += items[:h]
         test += items[h:]
     key = lambda s: s.meta["sent_id"]  # noqa: E731

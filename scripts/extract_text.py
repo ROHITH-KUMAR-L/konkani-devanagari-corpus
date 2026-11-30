@@ -1,7 +1,9 @@
 """Collect every source into the iteration-0 document tree (raw text, UTF-8, LF).
 
-Iteration 0 is the corpus *before* cleaning: only the encoding is fixed
-(UTF-8, BOM removed, CRLF -> LF). Raw files under data/raw are never modified.
+First step of the pipeline: data/raw + OCR caches -> data/interim/iter0, plus
+the manifest metadata/documents.csv. Iteration 0 is the corpus before cleaning:
+only the encoding is fixed (BOM removed, CRLF -> LF). Raw files are never modified.
+Files listed in metadata/excluded_documents.csv are skipped.
 
 Sources gathered:
   data/raw/01_literature/*.txt, data/raw/04_culture_history/*.txt   book OCR text
@@ -9,9 +11,6 @@ Sources gathered:
   data/interim/02_news_and_media/epaper/<TITLE>/<date>_<id>.txt       e-paper OCR (fetch_epaper.py)
   data/interim/08_ldcil_gold_sample/*.txt                             LDC-IL gold sample (extract_ldcil.py)
   data/raw/06_web_articles/wikipedia/*.xml.bz2                        Konkani Wikipedia dump
-
-Files listed in metadata/excluded_documents.csv are skipped. A manifest of all
-documents is written to metadata/documents.csv.
 
 Usage:
     python scripts/extract_text.py --out data/interim/iter0
@@ -39,15 +38,18 @@ WIKI_MIN_DEVA = 0.7       # skip Romi (Roman-script) and other non-Devanagari ar
 
 
 def slug(name):
+    """File name -> lowercase ASCII id, e.g. 'My Book (2)' -> 'my_book_2'."""
     s = re.sub(r"[^0-9A-Za-z]+", "_", name.strip()).strip("_").lower()
     return s or "doc"
 
 
 def fix_encoding(text):
+    """Remove the BOM and turn CRLF / CR line ends into LF."""
     return text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def load_excluded():
+    """Absolute paths of the files listed in metadata/excluded_documents.csv."""
     path = ROOT / "metadata/excluded_documents.csv"
     with open(path, encoding="utf-8") as f:
         return {(ROOT / r["file"]).resolve() for r in csv.DictReader(f)}
@@ -55,6 +57,7 @@ def load_excluded():
 
 # --------------------------------------------------------------- wikipedia
 
+# Section headings whose content is dropped: references, "see also", external links
 WIKI_DROP_SECTIONS = re.compile(r"^(संदर्भ|हेय पळयात|भायले दुवे|बाह्य दुवे|References|External links)\s*$")
 
 
@@ -73,10 +76,11 @@ def wiki_articles(dump):
             redirect = el.find("{*}redirect") is not None
             ns = ns.text if ns is not None else None
             el.clear()
-            if ns != "0" or not raw or redirect:
+            if ns != "0" or not raw or redirect:                # namespace 0 = articles
                 continue
             if raw.lstrip().upper().startswith(("#REDIRECT", "#पुनर्निर्देशन")):
                 continue
+            # remove templates (infoboxes), references, tables, galleries and math, then strip markup
             code = mwparserfromhell.parse(raw)
             for node in code.filter_templates(recursive=False) + code.filter_tags(
                     matches=lambda t: str(t.tag) in ("ref", "table", "gallery", "math")):
@@ -110,6 +114,8 @@ def main():
     rows = []
 
     def add(cat, doc_id, text, source_type, source_path, title):
+        """Write one document to the tree and add its row to the manifest."""
+        # OCR text is NFC-normalised later, in clean_text.py
         text = unicodedata.normalize("NFC", fix_encoding(text)) if source_type == "wikipedia" else fix_encoding(text)
         write_doc(out / cat / f"{doc_id}.txt", text)
         rows.append({"doc_id": doc_id, "category": cat, "source_type": source_type,
@@ -145,7 +151,7 @@ def main():
     for dump in sorted((ROOT / WIKI_DIR).glob("*.xml.bz2")):
         shards = [[] for _ in range(WIKI_SHARDS)]
         for i, (title, body) in enumerate(wiki_articles(dump)):
-            shards[i % WIKI_SHARDS].append(body)
+            shards[i % WIKI_SHARDS].append(body)            # articles dealt round-robin into shards
         for i, arts in enumerate(shards):
             add("06_web_articles", f"wiki_gom_{i:02d}", "\n\n".join(arts) + "\n", "wikipedia",
                 dump.relative_to(ROOT).as_posix(), f"Konkani Wikipedia shard {i:02d} ({len(arts)} articles)")

@@ -9,6 +9,10 @@ Tokenisers compared
 SentencePiece is trained on the same tokenised word stream as the baseline (words
 of a sentence joined by single spaces, <NUM> kept as one user-defined symbol), so
 fertility = subword pieces per baseline word token, measured on identical text.
+Key idea: BPE builds pieces by merging the most frequent symbol pairs; Unigram
+starts from a large piece set and prunes the pieces that least lower the
+corpus likelihood. Fewer pieces per word (lower fertility) = less splitting.
+
 Normalisation is "identity": Devanagari NFC text goes in unchanged. The script
 measures how many word tokens the default nmt_nfkc rule (and plain nfkc) would
 alter, to justify that choice.
@@ -44,6 +48,7 @@ NUM = "<NUM>"
 
 
 def train_spm(text_path, prefix, model_type, size, threads):
+    """Train one SentencePiece model (model_type "bpe" or "unigram") -> <prefix>.model/.vocab."""
     spm.SentencePieceTrainer.train(
         input=str(text_path),
         model_prefix=str(prefix),
@@ -82,6 +87,7 @@ def normalisation_check(types, counts):
 
 
 def word_rows(corpus, split, vocab_mask, label):
+    """Metrics row for the word baseline: fertility is 1 by definition, OOV rates vs vocab_mask."""
     pids, _ = corpus.data[split]
     cnt = corpus.counts(split)
     seen = cnt > 0
@@ -94,7 +100,10 @@ def word_rows(corpus, split, vocab_mask, label):
 
 
 def spm_rows(corpus, sp, label, algo, size):
-    """Encode each word type once (pieces never cross spaces), weight by frequency."""
+    """Metrics rows for one SentencePiece model on dev and test.
+
+    Encode each word type once (pieces never cross spaces), weight by frequency.
+    """
     rows = []
     unk = sp.unk_id()
     for split in ("dev", "test"):
@@ -143,7 +152,7 @@ def main():
     corpus = Corpus(args.splits)
     print(f"loaded splits in {time.time() - t0:.0f}s; {len(corpus.types)} word types overall")
 
-    # SentencePiece input: the tokenised train sentences, one per line
+    # SentencePiece input: the tokenised train sentences, one per line (train only: no dev/test leakage)
     text = models / "spm_train_text.txt"
     with open(text, "w", encoding="utf-8", newline="\n") as f:
         n_sent = len(corpus.data["train"][1])

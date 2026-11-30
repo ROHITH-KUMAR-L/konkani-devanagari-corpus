@@ -1,8 +1,16 @@
 """Experimental word-and-suffix BiLSTM-CRF for the Phase 3 Konkani NER data.
 
+Each token = word embedding + embedding of its last 3 characters (the case
+suffix). A BiLSTM reads the sentence both ways and gives per-token tag scores
+(emissions); a CRF layer adds a learned transition score for each tag pair and
+picks the best whole tag sequence with Viterbi.
+
 The supplied silver sets are AI-annotated and are NOT human-verified gold.
 Scores produced from them are explicitly marked with their input annotation
 status and must not be reported as gold evaluation.
+
+Usage: python scripts/phase3/ner_bilstm_crf.py train [--fasttext data/models/ft.kv]
+       python scripts/phase3/ner_bilstm_crf.py predict --input in.conll --out out.conll
 """
 import argparse
 import csv
@@ -26,6 +34,7 @@ TAG_NAMES = ["O"] + [f"{prefix}-{label}" for label in LABELS for prefix in ("B",
 
 
 def build_vocabs(sentences, min_freq=1):
+    """Word and 3-char-suffix vocabularies from training sentences (ids 0 = <PAD>, 1 = <UNK>)."""
     word_counts = Counter(token for sent in sentences for token in sent.tokens)
     words = [PAD, UNK] + sorted(token for token, count in word_counts.items() if count >= min_freq)
     suffixes = [PAD, UNK] + sorted({
@@ -36,6 +45,12 @@ def build_vocabs(sentences, min_freq=1):
 
 
 class BiLSTMCRF(nn.Module):
+    """BiLSTM emission scores + CRF transition matrix.
+
+    transitions[i, j] = score of moving from tag i to tag j. Moves that break BIO
+    (O -> I-PER, B-LOC -> I-PER, or starting with I-X) are masked to -10000.
+    """
+
     def __init__(self, vocab_size, suffix_size, tag_count, embedding_dim=128, hidden_dim=128, dropout=0.2):
         super().__init__()
         if hidden_dim % 2:
@@ -63,9 +78,11 @@ class BiLSTMCRF(nn.Module):
         self.register_buffer("allowed_starts", start_allowed)
 
     def forward(self, words, suffixes, lengths):
+        """Emission scores, shape (batch, steps, tags)."""
         features = torch.cat(
             (self.word_embedding(words), self.suffix_embedding(suffixes)), dim=-1
         )
+        # packing makes the LSTM skip padding, so the backward pass starts at each real last token
         packed = pack_padded_sequence(
             self.dropout(features), lengths.cpu(), batch_first=True, enforce_sorted=False
         )
@@ -79,20 +96,26 @@ class BiLSTMCRF(nn.Module):
         return transitions, starts
 
     def neg_log_likelihood(self, emissions, tags, mask):
+        """Mean over the batch of log Z - score(gold tag sequence).
+
+        log Z (log of the sum over all tag sequences) comes from the forward algorithm;
+        score = start + sum of emissions + sum of transitions + end.
+        """
         transitions, starts = self._scores()
         batch, steps, _ = emissions.shape
-        alpha = starts.unsqueeze(0) + emissions[:, 0]
+        alpha = starts.unsqueeze(0) + emissions[:, 0]     # (batch, tags): log-sum of paths ending in each tag
         for step in range(1, steps):
+            # (batch, from_tag, to_tag); logsumexp over from_tag
             candidate = alpha.unsqueeze(2) + transitions.unsqueeze(0) + emissions[:, step].unsqueeze(1)
             next_alpha = torch.logsumexp(candidate, dim=1)
-            alpha = torch.where(mask[:, step].unsqueeze(1), next_alpha, alpha)
+            alpha = torch.where(mask[:, step].unsqueeze(1), next_alpha, alpha)   # padding: keep old alpha
         partition = torch.logsumexp(alpha + self.end_transitions.unsqueeze(0), dim=1)
 
         lengths = mask.long().sum(1)
         safe = tags.clamp_min(0)                       # padding (-100) -> any id; masked out below
         emitted = emissions.gather(2, safe.unsqueeze(2)).squeeze(2)
         moved = transitions[safe[:, :-1], safe[:, 1:]]
-        weights = mask[:, 1:].to(emissions.dtype)
+        weights = mask[:, 1:].to(emissions.dtype)     # 0 for padded steps
         gold = (starts[safe[:, 0]] + emitted[:, 0]
                 + ((moved + emitted[:, 1:]) * weights).sum(1))
         last = tags.gather(1, (lengths - 1).unsqueeze(1)).squeeze(1)
@@ -108,6 +131,7 @@ class BiLSTMCRF(nn.Module):
         score = starts.unsqueeze(0) + emissions[:, 0]
         history = []
         for step in range(1, steps):
+            # best previous tag for each current tag; back stores it for the backtrace
             best, back = (score.unsqueeze(2) + transitions.unsqueeze(0)).max(dim=1)
             active = (step < lengths).unsqueeze(1)
             score = torch.where(active, best + emissions[:, step], score)
@@ -126,6 +150,7 @@ class BiLSTMCRF(nn.Module):
 
 
 def encode_batch(sentences, word_vocab, suffix_vocab, tag_vocab, device):
+    """Pad a batch to its longest sentence: id tensors (batch, width), tags -100 on padding, mask."""
     lengths = torch.tensor([len(sent.tokens) for sent in sentences], dtype=torch.long)
     width = int(lengths.max())
     words = torch.zeros((len(sentences), width), dtype=torch.long)
@@ -141,6 +166,7 @@ def encode_batch(sentences, word_vocab, suffix_vocab, tag_vocab, device):
 
 
 def predict(model, sentences, word_vocab, suffix_vocab, tag_vocab, device, batch_size=32):
+    """Viterbi tag strings for each sentence."""
     model.eval()
     id_to_tag = {index: tag for tag, index in tag_vocab.items()}
     predictions = []
@@ -170,6 +196,7 @@ def mean_nll(model, sentences, word_vocab, suffix_vocab, tag_vocab, device, batc
 
 
 def score(gold, predicted):
+    """Entity-level P/R/F1 rows (seqeval) per type plus micro and macro averages."""
     report = classification_report(gold, predicted, output_dict=True, zero_division=0)
     rows = []
     for label in LABELS + ["micro avg", "macro avg"]:
@@ -185,6 +212,7 @@ def score(gold, predicted):
 
 
 def write_confusion(path, gold, predicted):
+    """Token-level BIO confusion matrix as CSV (rows gold, columns predicted)."""
     labels = ["O"] + [f"{prefix}-{label}" for label in LABELS for prefix in ("B", "I")]
     gold_flat = [tag for sent in gold for tag in sent]
     pred_flat = [tag for sent in predicted for tag in sent]
@@ -197,6 +225,7 @@ def write_confusion(path, gold, predicted):
 
 
 def save_model(path, model, word_vocab, suffix_vocab, tag_vocab, config):
+    """Save weights and vocabularies; write to a temp file first so a crash leaves no half file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
@@ -235,6 +264,7 @@ def load_model(path, device):
 
 
 def evaluate_and_write(split_name, sentences, predictions, outdir):
+    """Write scores, confusion matrix and predicted CoNLL; print micro P/R/F1."""
     gold = [sent.tags for sent in sentences]
     rows = score(gold, predictions)
     annotation = next(
@@ -264,6 +294,7 @@ def evaluate_and_write(split_name, sentences, predictions, outdir):
 
 
 def train(args):
+    """Train on --train (minus an internal validation split), then score --test once."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -274,6 +305,7 @@ def train(args):
         raise ValueError("at least three training sentences are needed for an internal validation split")
     indices = list(range(len(source)))
     random.Random(args.seed).shuffle(indices)
+    # the validation split comes from the training file, so the test file is never used for selection
     validation_n = min(len(indices) - 1, max(1, round(len(indices) * args.validation_fraction)))
     validation = [source[i] for i in indices[:validation_n]]
     training = [source[i] for i in indices[validation_n:]]
@@ -303,6 +335,7 @@ def train(args):
             raise ValueError(
                 f"FastText has {vectors.vector_size} dimensions; --embedding-dim is {args.embedding_dim}"
             )
+        # initialise word embeddings from FastText where available; the rest stay random
         with torch.no_grad():
             for token, index in word_vocab.items():
                 if token in vectors.key_to_index:
@@ -313,8 +346,8 @@ def train(args):
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     # Model selection and early stopping on internal-validation NLL. On ~20 validation sentences
     # entity F1 is 0 for most epochs and its few non-zero values come from near-random early
-    # models that tag many tokens as entities; selecting on F1 kept such a model (epoch 1-2)
-    # and stopped after `patience` epochs of ties. F1 is still printed for information.
+    # models that tag many tokens as entities, so F1 is too noisy to select on.
+    # F1 is still printed for information.
     best_key, best_state, stale = None, None, 0
     for epoch in range(1, args.epochs + 1):
         model.train()
@@ -328,7 +361,7 @@ def train(args):
             loss = model.neg_log_likelihood(model(words, suffixes, lengths), tags, mask)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+            nn.utils.clip_grad_norm_(model.parameters(), 5.0)   # guard against exploding LSTM gradients
             optimizer.step()
 
         dev_pred = predict(model, validation, word_vocab, suffix_vocab, tag_vocab, device)
@@ -355,6 +388,7 @@ def train(args):
 
 
 def infer(args):
+    """Tag a CoNLL file with a saved model."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, word_vocab, suffix_vocab, tag_vocab = load_model(args.checkpoint, device)
     sentences = read_conll(args.input)

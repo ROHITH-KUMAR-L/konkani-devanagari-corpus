@@ -29,6 +29,12 @@ directly comparable with the n-gram LMs:
   * "in-vocabulary" rows score only tokens whose word has train count >= 2 (plus
     </s>), exactly the events of the Phase 2 word LMs.
 
+Key idea: a neural LM predicts the next unit from a learned representation of
+the history instead of counting n-grams, so it can share strength between
+similar words and (LSTM, Transformer) use histories longer than n - 1 units.
+Perplexity is normalised per WORD because the models use different units
+(pieces, characters, words); per-unit perplexities are not comparable.
+
 Training: AdamW, linear warm-up, sentences bucketed by length into batches of
 about --batch-tokens units, long sentences cut into --max-len chunks.
 Early stopping: dev per-word perplexity on a fixed random sample of
@@ -76,7 +82,7 @@ from common import ROOT, Corpus  # noqa: E402
 UNK, BOS, EOS = 0, 1, 2          # SentencePiece default ids, also used for the char vocab
 NUM = "<NUM>"
 NUM_CHAR = ""              # <NUM> as one private-use character in the char model
-LOG2E = 1 / math.log(2)
+LOG2E = 1 / math.log(2)        # multiply a natural log by this to get log2
 AMP = {"enabled": False}       # bfloat16 autocast for the network body (set by --bf16)
 
 
@@ -109,7 +115,7 @@ def build_split(corpus, split, flat, off, length, first_skip, invocab_type):
     """
     pids, lens = corpus.data[split]
     nsent, nwords = len(lens), len(pids)
-    sid = np.repeat(np.arange(nsent), lens)
+    sid = np.repeat(np.arange(nsent), lens)          # sentence index of each word token
     first = np.zeros(nwords, bool)
     first[np.cumsum(lens) - lens] = True
     w_off = off[pids] + first * first_skip
@@ -123,6 +129,7 @@ def build_split(corpus, split, flat, off, length, first_skip, invocab_type):
     u_off[wu_word], u_len[wu_word] = w_off, w_len
     u_off[wu_eos], u_len[wu_eos] = len(flat) - 1, 1
     starts = np.cumsum(u_len) - u_len
+    # vectorised CSR gather: idx walks through flat[u_off[k] : u_off[k] + u_len[k]] for every word unit k
     idx = np.repeat(u_off - starts, u_len) + np.arange(int(u_len.sum()))
     seq = flat[idx].astype(np.int64)
     group = np.repeat(np.arange(total), u_len)
@@ -148,6 +155,7 @@ def char_table(corpus, vocab=None):
 
 
 def spm_table(corpus, sp):
+    """CSR table of SentencePiece ids for every word type (+ final [EOS] entry)."""
     enc = sp.encode(corpus.types, out_type=int)
     length = np.array([len(e) for e in enc], np.int64)
     off = np.zeros(len(enc), np.int64)
@@ -225,10 +233,12 @@ class Output(nn.Module):
 
 
 class FFNNLM(nn.Module):
+    """Bengio et al. (2003) feed-forward LM: a fixed window of ctx previous units, like an n-gram."""
+
     def __init__(self, V, counts, d=128, ctx=3, hidden=512, dropout=0.1):
         super().__init__()
         self.ctx = ctx
-        self.emb = nn.Embedding(V + 1, d, padding_idx=V)
+        self.emb = nn.Embedding(V + 1, d, padding_idx=V)    # id V = padding
         self.hid = nn.Linear(ctx * d, hidden)
         self.proj = nn.Linear(hidden, 256)
         self.drop = nn.Dropout(dropout)
@@ -237,11 +247,13 @@ class FFNNLM(nn.Module):
     def forward(self, x):
         xp = F.pad(x, (self.ctx - 1, 0), value=BOS)       # shorter history at sentence start = <s> padding
         win = xp.unfold(1, self.ctx, 1)                     # B x T x ctx
-        e = self.drop(self.emb(win).flatten(2))
+        e = self.drop(self.emb(win).flatten(2))             # B x T x (ctx * d): concatenated window
         return self.proj(self.drop(torch.tanh(self.hid(e))))
 
 
 class LSTMLM(nn.Module):
+    """LSTM LM: the hidden state summarises the whole sentence so far (no fixed window)."""
+
     def __init__(self, V, counts, d=256, hidden=512, layers=1, dropout=0.2):
         super().__init__()
         self.emb = nn.Embedding(V + 1, d, padding_idx=V)
@@ -250,11 +262,13 @@ class LSTMLM(nn.Module):
         self.out = Output(hidden, V, counts)
 
     def forward(self, x):
-        h, _ = self.rnn(self.drop(self.emb(x)))
+        h, _ = self.rnn(self.drop(self.emb(x)))             # B x T x hidden
         return self.drop(h)
 
 
 class TransformerLM(nn.Module):
+    """Decoder-only Transformer: self-attention over all earlier units, with a causal mask."""
+
     def __init__(self, V, counts, d=256, heads=4, layers=4, ff=1024, max_len=128, dropout=0.1):
         super().__init__()
         self.max_len = max_len
@@ -273,11 +287,13 @@ class TransformerLM(nn.Module):
         T = x.size(1)
         assert T <= self.max_len, T
         h = self.drop(self.emb(x) + self.pos(torch.arange(T, device=x.device)))
+        # causal mask: position t may attend only to positions <= t (no peeking at the target)
         mask = nn.Transformer.generate_square_subsequent_mask(T, device=x.device)
         return self.norm(self.enc(h, mask=mask, is_causal=True))
 
 
 def make_model(name, V, counts, args):
+    """Build the network for a model name (char_lstm is the LSTM over the char vocabulary)."""
     if name == "ffnn":
         return FFNNLM(V, counts, ctx=args.ff_context)
     if name in ("lstm", "char_lstm"):
@@ -349,6 +365,10 @@ def chunks(data, sent_idx, max_len):
 
 
 def make_batch(data, rows, V, device):
+    """Inputs x and targets y, both B x T: x is y shifted right by one, starting with <s>.
+
+    Padding: x = V (padding embedding), y = -100 (skipped in the loss and scoring).
+    """
     T = int(rows[:, 2].max())
     x = np.full((len(rows), T), V, np.int64)       # V = padding id
     y = np.full((len(rows), T), -100, np.int64)
@@ -358,13 +378,14 @@ def make_batch(data, rows, V, device):
         if a == 0:
             x[r, 0] = BOS
             x[r, 1:n] = data.seq[s: s + n - 1]
-        else:
+        else:                                       # later chunk: input starts with the previous unit
             x[r, :n] = data.seq[s - 1: s + n - 1]
     return torch.from_numpy(x).to(device), torch.from_numpy(y).to(device)
 
 
 def bucket_batches(ch, batch_tokens, rng):
     """Group chunks of similar length into batches of about batch_tokens units; shuffled."""
+    # sort by length (random tie-break) so a batch wastes little padding
     order = np.argsort(ch[:, 2] + rng.random(len(ch)), kind="stable")
     batches, cur, cur_max = [], [], 0
     for k in order:
@@ -426,7 +447,11 @@ def score(model, data, sent_idx, V, device, eval_tokens=16384):
 
 
 def metrics(data, pos, lp, sent_idx=None):
-    """Per-unit, per-word, in-vocabulary and OOV-only perplexity and bpc."""
+    """Per-unit, per-word, in-vocabulary and OOV-only perplexity and bpc.
+
+    All share the same total log2 prob; only the denominator changes
+    (units, words + </s>, or characters for bits per character).
+    """
     tot = lp.sum()
     if sent_idx is None:
         n_wu, n_chars = data.n_word_units, data.n_chars
@@ -437,7 +462,7 @@ def metrics(data, pos, lp, sent_idx=None):
                ppl_per_unit=2 ** (-tot / len(lp)), ppl_per_word=2 ** (-tot / n_wu))
     if n_chars:
         out["bpc"] = -tot / n_chars
-        wlp = np.bincount(data.group[pos], weights=lp, minlength=data.n_word_units)
+        wlp = np.bincount(data.group[pos], weights=lp, minlength=data.n_word_units)   # log2 P(word) = sum of its units
         out["ppl_per_word_invocab"] = 2 ** (-wlp[data.invocab].mean())
         out["ppl_per_word_oov_only"] = 2 ** (-wlp[~data.invocab].mean())
     return out
@@ -446,6 +471,7 @@ def metrics(data, pos, lp, sent_idx=None):
 # ------------------------------------------------------------------ training
 
 def train_model(name, model, data, V, args, device, budget_s, log_rows):
+    """Train until early stop, time budget or max epochs; load the best dev checkpoint; return a summary."""
     rng = np.random.default_rng(args.seed)
     tr, dv = data["train"], data["dev"]
     n_tr = len(tr.slen)
@@ -460,6 +486,7 @@ def train_model(name, model, data, V, args, device, budget_s, log_rows):
         tr_idx = np.sort(rng.choice(n_tr, args.max_train_sentences, replace=False))
     max_len = args.max_len if name != "char_lstm" else args.char_max_len
     ch = chunks(tr, tr_idx, max_len)
+    # fixed dev sample for model selection; the test split is only scored after training
     dev_idx = np.sort(np.random.default_rng(args.seed).choice(
         len(dv.slen), min(args.dev_eval_sentences, len(dv.slen)), replace=False))
     lr = args.lr_transformer if name == "transformer" else args.lr
@@ -474,10 +501,10 @@ def train_model(name, model, data, V, args, device, budget_s, log_rows):
         for b in bucket_batches(ch, args.batch_tokens, rng):
             model.train()
             x, y = make_batch(tr, ch[b], V, device)
-            warm = min(1.0, (step + 1) / args.warmup)
+            warm = min(1.0, (step + 1) / args.warmup)        # linear warm-up over the first steps
             for gparam in opt.param_groups:
                 gparam["lr"] = lr * warm
-            loss = -target_logprob(model, x, y).mean()
+            loss = -target_logprob(model, x, y).mean()       # cross-entropy, nats per unit
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -492,7 +519,7 @@ def train_model(name, model, data, V, args, device, budget_s, log_rows):
                 pos, lp = score(model, dv, dev_idx, V, device)
                 m = metrics(dv, pos, lp, dev_idx)
                 dev_ppl = m["ppl_per_word"]
-                improved = dev_ppl < best * (1 - 1e-3)
+                improved = dev_ppl < best * (1 - 1e-3)       # needs > 0.1% gain to reset patience
                 if dev_ppl < best:
                     best, best_state = dev_ppl, copy.deepcopy(model.state_dict())
                 if improved:
@@ -533,6 +560,7 @@ def train_model(name, model, data, V, args, device, budget_s, log_rows):
 
 @torch.no_grad()
 def sample(model, V, n, max_units, temperature, top_k, gen, device):
+    """Generate n unit sequences from <s> with temperature and top-k sampling (<unk> never drawn)."""
     model.eval()
     max_len = getattr(model, "max_len", None)
     out = []
@@ -555,6 +583,7 @@ def sample(model, V, n, max_units, temperature, top_k, gen, device):
 # ------------------------------------------------------------------ output
 
 def write_csv(path, rows):
+    """Write dict rows; the header is the union of keys in first-seen order."""
     fields = []
     for r in rows:
         fields += [k for k in r if k not in fields]
@@ -578,6 +607,7 @@ def baseline_rows(base_dir, test):
             if r["smoothing"] != "mkn" or int(r["n"]) < 3:
                 continue
             ppl = float(r["test_ppl_per_word"])
+            # bpc from per-word ppl: total bits = log2(ppl) * word units, divided by characters
             rows.append(dict(model=f"mKN {r['n']}-gram", unit=r["unit"],
                              test_ppl_per_word=ppl, test_ppl_per_unit=float(r["test_ppl_per_piece"]),
                              test_bpc=round(math.log2(ppl) * test.n_word_units / test.n_chars, 4),
@@ -708,7 +738,7 @@ def main():
     for split in ("train", "dev", "test"):
         c = build_split(corpus, split, ch_flat, ch_off, ch_len, 1, invocab_type)
         s = build_split(corpus, split, sw_flat, sw_off, sw_len, 0, invocab_type)
-        s.n_chars = c.n_chars = len(c.seq)
+        s.n_chars = c.n_chars = len(c.seq)     # char count (incl. spaces and </s>) is the bpc denominator for both
         data["char"][split], data["spm"][split] = c, s
         print(f"  {split}: {len(s.slen)} sentences, {s.n_words} words, {len(s.seq)} pieces (+</s>), "
               f"{len(c.seq)} chars (+</s>)")

@@ -72,7 +72,7 @@ class Stream:
 
     def __init__(self, tok, lens):
         lens = np.asarray(lens, dtype=np.int64)
-        L = lens + 2
+        L = lens + 2                       # each sentence gets <s> and </s>
         total = int(L.sum())
         starts = np.zeros(len(L), np.int64)
         starts[1:] = np.cumsum(L)[:-1]
@@ -81,7 +81,7 @@ class Stream:
         inner[starts] = False
         inner[starts + L - 1] = False
         s[starts], s[starts + L - 1], s[inner] = BOS, EOS, tok
-        sid = np.repeat(np.arange(len(L)), L)
+        sid = np.repeat(np.arange(len(L)), L)   # sentence index of every position
         ar = np.arange(total)
         self.tok = s
         self.pos = (ar - starts[sid]).astype(np.int32)         # index inside its sentence (<s> = 0)
@@ -101,8 +101,10 @@ class Counts:
         self.suf = [None, None]   # suf[k][g]: (k-1)-gram id of the k-gram g without its first word
         tok, rem = stream.tok, stream.rem
         prev = tok.astype(np.int32)
+        # Build k-grams from (k-1)-gram ids: prev[p] is the id of the (k-1)-gram
+        # starting at p, so the k-gram at p is (prev[p], tok[p+k-1]).
         for k in range(2, N + 1):
-            valid = np.flatnonzero(rem >= k)
+            valid = np.flatnonzero(rem >= k)       # k-grams must not cross a sentence end
             key = prev[valid].astype(np.int64) * V + tok[valid + k - 1]
             uk, first, inv, c = np.unique(key, return_index=True, return_inverse=True, return_counts=True)
             del key
@@ -124,7 +126,7 @@ class Counts:
         ctx = np.asarray(ctx, np.int64)
         keys = self.keys[k]
         key = np.where(ctx >= 0, ctx * self.V + w, -1)
-        idx = np.minimum(np.searchsorted(keys, key), len(keys) - 1)
+        idx = np.minimum(np.searchsorted(keys, key), len(keys) - 1)   # binary search in sorted keys
         return np.where((ctx >= 0) & (keys[idx] == key), idx, -1)
 
     def position_ids(self, stream, N=None):
@@ -146,7 +148,12 @@ class Counts:
 # probability from orders < k.
 
 def kn_discounts(a, modified):
-    """Chen & Goodman discounts from count-of-counts of (adjusted) counts a."""
+    """Chen & Goodman discounts from count-of-counts of (adjusted) counts a.
+
+    n_r = number of n-grams seen exactly r times. Y = n1 / (n1 + 2 n2).
+    KN uses one discount D = Y. Modified KN uses D1, D2, D3+ for counts
+    1, 2 and >= 3: D_r = r - (r + 1) Y n_{r+1} / n_r. Returned as [0, D1, D2, D3+].
+    """
     a = np.rint(a[a > 0]).astype(np.int64)
     n = np.bincount(np.minimum(a, 5), minlength=6)
     if n[1] == 0 or n[2] == 0:     # e.g. unigrams over a count>=2 vocabulary: no estimate, no discount
@@ -160,6 +167,15 @@ def kn_discounts(a, modified):
 
 
 class KneserNey:
+    """Interpolated Kneser-Ney (modified=True: Chen & Goodman modified KN).
+
+    P(w | h) = max(c(h w) - D, 0) / c(h) + gamma(h) * P_lower(w | h'),
+    where h' is h without its first word and gamma(h) = (total discount taken
+    from h) / c(h), so the mass removed by discounting goes to the lower order.
+    Lower orders use continuation counts N1+(. h w): in how many different
+    contexts a word appears, not how often.
+    """
+
     def __init__(self, C, modified=True):
         self.name = "mkn" if modified else "kn"
         N, V = C.N, C.V
@@ -174,32 +190,38 @@ class KneserNey:
             if k == 1:
                 a[BOS] = 0.0
             D = kn_discounts(a, modified)
+            # discount of each n-gram: D1, D2 or D3+ by its count (all equal for plain KN)
             d = np.where(a > 0, D[np.minimum(a, 3).astype(np.int64)], 0.0)
             num = np.maximum(a - d, 0.0)
             self.D[k] = D
             if k == 1:
                 total = a.sum()
+                # unigram: discounted mass spread uniformly over V - 1 words (all but <s>)
                 self.p1 = num / total + (d.sum() / total) / (V - 1)
                 self.p1[BOS] = 0.0
             else:
-                pre = C.keys[k] // V
+                pre = C.keys[k] // V          # history id of each k-gram
                 m = C.n_unique(k - 1)
-                den = np.bincount(pre, weights=a, minlength=m)
-                gs = np.bincount(pre, weights=d, minlength=m)
+                den = np.bincount(pre, weights=a, minlength=m)   # c(h)
+                gs = np.bincount(pre, weights=d, minlength=m)    # total discount taken from h
                 self.num[k] = num.astype(np.float32)
                 self.denom[k] = den.astype(np.float32)
                 self.gamma[k] = np.divide(gs, den, out=np.zeros_like(gs), where=den > 0).astype(np.float32)
 
     def combine(self, k, ctx, g, pl):
+        """Interpolate order k with the lower-order prob pl; unseen history -> pl."""
         den = np.where(ctx >= 0, self.denom[k][np.maximum(ctx, 0)], 0.0)
         ok = den > 0
-        c = np.maximum(ctx, 0)
+        c = np.maximum(ctx, 0)            # -1 (unseen) mapped to 0 so indexing is safe; masked by ok
         num = np.where(g >= 0, self.num[k][np.maximum(g, 0)], 0.0)
         return np.where(ok, num / np.where(ok, den, 1.0) + self.gamma[k][c] * pl, pl)
 
 
 class AddK:
-    """Add-k on the highest available order; unseen history -> uniform."""
+    """Add-k on the highest available order; unseen history -> uniform.
+
+    P(w | h) = (c(h w) + k) / (c(h) + k |V'|), with V' = vocabulary without <s>.
+    """
 
     def __init__(self, C, k=1.0):
         self.k, self.name = k, ("laplace" if k == 1.0 else "addk")
@@ -221,7 +243,12 @@ class AddK:
 
 
 class Katz:
-    """Katz backoff with Good-Turing discounted counts (counts <= K discounted)."""
+    """Katz backoff with Good-Turing discounted counts (counts <= K discounted).
+
+    Seen n-gram: P*(w | h) = d_r c(h w) / c(h). Unseen: alpha(h) * P(w | h'),
+    where alpha(h) spreads the left-over mass of h over words unseen after h,
+    in proportion to the lower-order model (backoff, not interpolation).
+    """
 
     def __init__(self, C, K=5):
         self.name = "katz"
@@ -249,6 +276,7 @@ class Katz:
             left = np.maximum(1.0 - seen, 0.5 / np.maximum(den, 1.0))
             scale = np.divide(1.0 - left, seen, out=np.ones_like(seen), where=seen > 0)
             ps *= scale[pre]
+            # lower-order mass of the words already seen after h; alpha renormalises the rest
             low = np.bincount(pre, weights=seen_prev[C.suf[k]], minlength=m)
             self.alpha[k] = np.where(den > 0, left / np.maximum(1.0 - low, 1e-12), 1.0)
             self.pstar[k], self.denom[k] = ps, den
@@ -256,6 +284,11 @@ class Katz:
 
     @staticmethod
     def gt_discounts(c, K):
+        """Katz/Good-Turing discount ratios d_r for r = 1..K (K lowered until all are in (0, 1]).
+
+        Good-Turing: r* = (r + 1) n_{r+1} / n_r. Katz rescales it so counts above K
+        stay undiscounted: d_r = (r*/r - R) / (1 - R), R = (K + 1) n_{K+1} / n_1.
+        """
         n = np.bincount(np.minimum(c, K + 2), minlength=K + 3).astype(np.float64)
         if n[1] == 0:
             return np.ones(1), 0
@@ -278,7 +311,11 @@ class Katz:
 # ------------------------------------------------------------------ scoring
 
 def log2probs(model, C, stream, N):
-    """log2 P(token) for every predicted token (all but <s>) of a stream."""
+    """log2 P(token) for every predicted token (all but <s>) of a stream.
+
+    Starts from the unigram prob and raises the order one step at a time,
+    only for tokens with a long enough history inside their sentence.
+    """
     ids = C.position_ids(stream, N)
     pred = np.flatnonzero(stream.tok != BOS)
     p = model.p1[stream.tok[pred]]
@@ -290,6 +327,7 @@ def log2probs(model, C, stream, N):
 
 
 def perplexity(model, C, stream, N, n_norm=None):
+    """Perplexity = 2 ** (average negative log2 prob per predicted token, or per n_norm units)."""
     lp = log2probs(model, C, stream, N)
     if not np.all(np.isfinite(lp)):
         return float("inf")
@@ -326,6 +364,7 @@ def make_models(C, k_values=()):
 
 
 def run_word(corpus, args, out):
+    """All smoothing methods for n = 1..max_n on words; writes ngram_perplexity.csv."""
     table, V = build_vocab(corpus.counts("train"), 2)
     st = {s: Stream(table[corpus.data[s][0]], corpus.data[s][1]) for s in ("train", "dev", "test")}
     rows = []
@@ -338,12 +377,13 @@ def run_word(corpus, args, out):
         t = time.time()
         C = Counts(st["train"], V, n)
         best = None
-        for k in K_GRID[1:]:      # tune add-k on dev
+        for k in K_GRID[1:]:      # tune add-k on dev only (test is never used for tuning)
             pp = perplexity(AddK(C, k), C, st["dev"], n)
             if best is None or pp < best[1]:
                 best = (k, pp)
         for m in make_models(C, [best[0]]):
             lp = log2probs(m, C, st["test"], n)
+            # test_ppl_invocab ignores <UNK> targets: <UNK> lumps many words, so its prob is inflated
             r = dict(n=n, smoothing=m.name, param="", V=V,
                      dev_ppl=round(perplexity(m, C, st["dev"], n), 2),
                      test_ppl=round(2.0 ** (-lp.mean()), 2),
@@ -364,6 +404,7 @@ def run_word(corpus, args, out):
 
 
 def run_subword(corpus, args, out):
+    """Modified KN over SentencePiece pieces, perplexity normalised per word."""
     import sentencepiece as spm
     sp = spm.SentencePieceProcessor(model_file=str(args.spm))
     assert (sp.unk_id(), sp.bos_id(), sp.eos_id()) == (UNK, BOS, EOS)
@@ -401,11 +442,13 @@ def run_subword(corpus, args, out):
         r = dict(n=n, smoothing="mkn", unit=f"spm-unigram-{V // 1000}k")
         for split in ("dev", "test"):
             lp = log2probs(m, C, st[split], n)
+            # per-word ppl: same denominator as the word LMs, so the numbers compare directly
+            # (per-piece ppl looks lower only because there are more pieces than words)
             words = len(corpus.data[split][0]) + len(corpus.data[split][1])   # words + </s>
             r[f"{split}_ppl_per_word"] = round(2 ** (-lp.sum() / words), 2)
             r[f"{split}_ppl_per_piece"] = round(2 ** (-lp.sum() / len(lp)), 2)
             r[f"{split}_pieces_per_word"] = round(len(lp) / words, 4)
-        word_lp = np.bincount(group, weights=lp, minlength=len(unit_len))
+        word_lp = np.bincount(group, weights=lp, minlength=len(unit_len))   # log2 P(word) = sum over its pieces
         r["test_ppl_per_word_invocab"] = round(2 ** (-word_lp[invocab].mean()), 2)
         r["test_ppl_per_word_oov_only"] = round(2 ** (-word_lp[~invocab].mean()), 2)
         rows.append(r)
@@ -416,6 +459,7 @@ def run_subword(corpus, args, out):
 
 
 def run_learning_curve(corpus, args, out):
+    """Test perplexity of a modified-KN trigram trained on growing train prefixes."""
     full_cnt = corpus.counts("train")
     full_table, full_V = build_vocab(full_cnt, 2)
     test_pids, test_lens = corpus.data["test"]
@@ -510,6 +554,7 @@ def plot_learning_curve(rows, path):
 # ------------------------------------------------------------------ self-test
 
 def selftest(args):
+    """Check every model gives a proper distribution and the vectorised scorer agrees with it."""
     rng = np.random.default_rng(args.seed)
     print("self-test 1: toy corpus")
     toy_V = 8

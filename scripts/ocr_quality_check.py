@@ -1,28 +1,19 @@
-"""Estimate OCR quality by aligning hand-typed gold text with an OCR'd copy.
+"""Estimate OCR quality (CER, WER) by comparing OCR output with reference text.
 
-LDC-IL sample KO00002 (ghaNAghAya niyatIcE, Ashok Kamat, 2005) is the same
-book as our OCR file 01_literature/GHANAGHAINIYATICHE.txt. Each gold paragraph
-is fuzzy-aligned to its best-matching span in the OCR text, then we measure:
-  - CER: character error rate (Levenshtein distance / gold length)
-  - WER: word error rate (same, over whitespace tokens)
-  - CER after removing the space OCR inserts before punctuation
-  - the most frequent character-level confusions (guides clean_text.py rules)
+Book mode (default): LDC-IL sample KO00002 (ghaNAghAya niyatIcE, Ashok Kamat, 2005)
+is the same book as our OCR file 01_literature/GHANAGHAINIYATICHE.txt. Each gold
+paragraph is fuzzy-aligned to its best-matching OCR span. Writes CER, WER (also
+after removing the space OCR puts before punctuation) and the most frequent
+character confusions to results/ocr_quality/.
+
+E-paper mode (--epaper): article regions in data/eval/ocr_gold/epaper/manifest.csv
+are cropped and OCR'd exactly as fetch_epaper.py does (150 dpi greyscale, mar+hin,
+--psm 3) and compared with a reference transcription <region>.txt. The reference
+is AI-transcribed (Claude vision), not human-typed; see that folder's README.md.
 
 Usage:
-    python scripts/ocr_quality_check.py \
-        --gold data/interim/08_ldcil_gold_sample/KO00002.txt \
-        --ocr "data/raw/01_literature/GHANAGHAINIYATICHE.txt" \
-        --out results/ocr_quality
-
-E-paper mode (--epaper): newspaper OCR quality for the Bhaangarbhuin e-paper.
-Article regions listed in data/eval/ocr_gold/epaper/manifest.csv are cropped
-from the page PDFs rendered exactly as scripts/fetch_epaper.py does (PyMuPDF,
-150 dpi, greyscale), OCR'd with the pipeline's Tesseract settings (mar+hin,
---psm 3) and compared with a reference transcription <region>.txt. The
-reference is AI-transcribed (Claude vision), not human-typed; see
-data/eval/ocr_gold/epaper/README.md. No fuzzy alignment is needed: the
-reference and the OCR cover the same crop.
-    python scripts/ocr_quality_check.py --epaper             # reuse crops/OCR if present
+    python scripts/ocr_quality_check.py                       # book mode, default paths
+    python scripts/ocr_quality_check.py --epaper              # reuse crops/OCR if present
     python scripts/ocr_quality_check.py --epaper --render --rerun-ocr
 """
 import argparse
@@ -41,15 +32,18 @@ MIN_ALIGN_SCORE = 80   # below this the paragraph is probably missing from the O
 
 
 def normalise(text):
+    """NFC and single spaces."""
     text = unicodedata.normalize("NFC", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
 def fix_punct_spacing(text):
+    """Remove the space OCR puts before punctuation (. , ? ! ; : and dandas)."""
     return re.sub(r" ([.,?!;:।॥])", r"\1", text)
 
 
 def char_name(ch):
+    """Readable name of a character for the confusion tables."""
     if ch == "":
         return "<none>"
     if ch == " ":
@@ -58,6 +52,7 @@ def char_name(ch):
 
 
 def confusions(gold, ocr):
+    """Count (operation, gold char, OCR char) over the Levenshtein edit operations."""
     ops = Counter()
     for op in Levenshtein.editops(gold, ocr):
         src = gold[op.src_pos] if op.tag in ("replace", "delete") else ""
@@ -83,7 +78,7 @@ def char_class(ch):
         return "space"
     o = ord(ch)
     if ch in "\u0901\u0902":
-        return "anusvara/chandrabindu"
+        return "anusvara/chandrabindu"       # nasal signs
     if o == 0x093C:
         return "nukta"
     if o == 0x094D:
@@ -104,6 +99,7 @@ def char_class(ch):
 
 
 def read_manifest(gold_dir):
+    """{region id: its manifest rows (column parts), sorted by part number}."""
     regions = {}
     with open(Path(gold_dir) / "manifest.csv", encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -193,6 +189,7 @@ def score(gold, ocr, unc_words=()):
 
 
 def line_scores(lines, text, unc_words):
+    """Summed score() of every reference line aligned on its own, plus line-order counts."""
     aligned = align_lines(lines, text)
     tot = Counter()
     for line, seg, *_ in aligned:
@@ -202,6 +199,7 @@ def line_scores(lines, text, unc_words):
 
 
 def epaper_main(args):
+    """--epaper: score Tesseract on the reference article regions; writes epaper_* files."""
     import pytesseract
     gold_dir = Path(args.gold_dir)
     img_dir = gold_dir / "images"
@@ -354,6 +352,7 @@ def main():
         epaper_main(args)
         return
 
+    # book mode
     ocr = normalise(open(args.ocr, encoding="utf-8").read())
     gold_paras = [normalise(l) for l in open(args.gold, encoding="utf-8")]
     gold_paras = [p for p in gold_paras if len(p.split()) >= MIN_GOLD_TOKENS]

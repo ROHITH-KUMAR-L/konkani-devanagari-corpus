@@ -1,22 +1,17 @@
 """Sentence segmentation and assembly of the final processed corpus.
 
-Reads the final cleaned document tree (one paragraph per line) and writes:
-    data/processed/by_category/<cat>/corpus_clean.txt   paragraphs, one per line
-    data/processed/by_category/<cat>/sentences.tsv      doc_id, sent_id, n_tokens, sentence
-    data/processed/combined/konkani_devanagari_clean.txt
-    data/processed/combined/sentences.txt               one sentence per line
-    data/processed/combined/sentences.tsv
-    data/processed/combined/documents.jsonl             {"doc_id", "category", "text"}
+Reads data/interim/iter3 (one paragraph per line) and writes
+data/processed/by_category/<cat>/{corpus_clean.txt, sentences.tsv} and
+data/processed/combined/ (konkani_devanagari_clean.txt, sentences.txt,
+sentences.tsv with doc_id/sent_id/n_tokens/sentence, documents.jsonl).
 
 Rules (PRD FR-S1..S4):
-  - Boundaries after । ॥ ? ! and '.', plus any closing quotes/brackets that follow.
-  - A verse number "॥ १ ॥" is one boundary.
-  - A newspaper dateline ("पणजी:", "'मडगांव:") starts a new sentence; a list
-    number ("... ना 13. समासांत") starts a new sentence before the number.
-  - '.' is NOT a boundary in: decimals (3.5), ellipses (...), known abbreviations
-    (डॉ. श्री. क्र. किमी. ...), and initials: a one-akshara word before '.'
-    (के.के., आर्.पी.आय., पी. नायक) unless it is a common one-akshara word
-    that often ends a sentence (ना, हो, जा, ...).
+  - Boundaries after । ॥ ? ! and '.', plus any closing quotes/brackets; a verse
+    number "॥ १ ॥" is one boundary.
+  - A newspaper dateline ("पणजी:") or a list number ("... ना 13. समासांत") starts a new sentence.
+  - '.' is NOT a boundary in decimals (3.5), ellipses (...), known abbreviations
+    (डॉ. श्री. क्र. किमी.) and initials: a one-akshara word before '.' (के.के.,
+    पी. नायक), unless it is a short word that often ends a sentence (ना, हो, जा, ...).
 
 Usage:
     python scripts/segment_sentences.py --in data/interim/iter3 --out data/processed
@@ -29,26 +24,33 @@ from pathlib import Path
 
 from corpus_utils import CATEGORIES, aksharas, iter_docs, read_doc, tokenize, write_doc
 
+# Abbreviations written with a full stop, e.g. doctor, Mr/Shri, number, kilometre, date
 ABBREVIATIONS = set("""डॉ डा श्री श्रीम सौ कुं कु प्रा प्रो क्र किमी कि मी सेंमी सेमी मिमी चौ इ स ता नं रु
 वि अॅड ॲड ज मा सं पृ पा आ ले उ दि जि ऑ स्व कै मिं""".split()) | set(
     # English letter names used as initials (के.आर., जी.एन., पी.ओ.)
     """ए बी सी डी ई इ एफ जी एच आय जे के एल एम एन ओ पी क्यू आर एस टी यू व्ही डब्ल्यू एक्स वाय झेड""".split())
+# one-akshara words that often end a sentence, so a '.' after them is a real boundary
 FINAL_MONO = set("ना हो जा घे दी ये यो खा वा गे गो रे तो ती ते तें ही हे को".split())
+# a verse number ॥ १ ॥, a run of dandas/?/!, an ellipsis, or a single full stop
 TERMINATOR = re.compile(r"॥\s*[०-९0-9]+\s*॥|[।॥?!]+|\.{2,}|\.")
+# closing quotes and brackets that stay with the sentence they close
 CLOSERS = re.compile(r"[”’\"')\]]+")
 
 
+# helpers for is_boundary(): digit before / after a '.', list number at sentence start,
+# last word before a position (no spaces, dots, brackets or quotes), '.' not followed by a digit
 DIGIT_END = re.compile(r"[0-9०-९]$")
 DIGIT = re.compile(r"[0-9०-९]")
 LIST_START = re.compile(r"\s*[(\[]?[0-9०-९]{1,3}")
 WORD_END = re.compile(r"([^\s.()\"“”'‘’]+)$")
 NEXT_NOT_DIGIT = re.compile(r"\s*[^\s0-9०-९]")
-WINDOW = 64
+WINDOW = 64                                  # characters scanned back for the word before a '.'
 
 
 def _word_before(text, end):
-    """re.search(WORD_END, text[:end]), but only scanning the last WINDOW characters
-    (the old full-prefix scan made long paragraphs quadratic). Same result."""
+    """Same as re.search(WORD_END, text[:end]), but scans only the last WINDOW characters.
+
+    Scanning the whole prefix every time would make long paragraphs quadratic."""
     pos = max(0, end - WINDOW)
     w = WORD_END.search(text, pos, end)
     if w and w.start() == pos and pos > 0:          # the word may start before the window
@@ -57,6 +59,7 @@ def _word_before(text, end):
 
 
 def is_boundary(text, m, start=0):
+    """Is this terminator match a sentence end? Only a single '.' needs the extra checks."""
     tok = m.group()
     if tok != ".":
         return not tok.startswith("..")             # ellipsis is not a boundary
@@ -86,6 +89,7 @@ LIST_NUMBER = re.compile(r"(?<=\s)[(\[]?[0-9०-९]{1,3}$")
 
 
 def split_sentences(para):
+    """Split one paragraph into a list of sentences."""
     cuts, start = set(), 0
     for m in TERMINATOR.finditer(para):
         if m.start() < start:
@@ -124,6 +128,7 @@ def split_sentences(para):
 
 
 def build(inp, out):
+    """Write the data/processed files from the final cleaned document tree."""
     out = Path(out)
     comb = out / "combined"
     header = "doc_id\tsent_id\tn_tokens\tsentence\n"
@@ -174,7 +179,10 @@ def build(inp, out):
 
 
 def evaluate(gold_path):
-    """Gold file: one paragraph per line, sentence boundaries marked with ' || '."""
+    """Precision/recall/F1 of sentence boundaries against a gold file.
+
+    Gold file: one paragraph per line, sentence boundaries marked with ' || '.
+    Returns (scores, system output for paragraphs with errors)."""
     tp = fp = fn = 0
     errors = []
     for line in Path(gold_path).read_text(encoding="utf-8").splitlines():

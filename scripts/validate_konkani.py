@@ -1,20 +1,14 @@
 """Cleaning iteration 2: keep only Konkani paragraphs with well-formed Devanagari.
 
-Input/output are document trees with one paragraph per line (output of clean_text.py).
-
-Per paragraph (PRD FR-N6, FR-N8):
-  - Language ID with marker words. A paragraph is labelled Marathi or Hindi and
-    dropped when it has >= 2 Marathi/Hindi markers and more of them than
-    Konkani markers. Paragraphs with no markers are kept.
-  - Orthography: a token is invalid if it starts with a vowel sign, virama,
-    nukta or anusvara, has two vowel signs in a row, or a doubled virama/nukta.
-    A paragraph with > 15% invalid tokens, or a letter-digit-letter mix
-    (OCR garbage), is dropped.
-  - Numeric: a paragraph whose tokens are > 40% numbers (tables, census rows) is dropped.
-Per document: if the whole document has fewer than 1 Konkani marker per 10
-Marathi/Hindi markers it is dropped as non-Konkani.
-
-Writes one row per document to metadata/quality_checks.csv.
+Pipeline: data/interim/iter1 -> data/interim/iter2, plus metadata/quality_checks.csv.
+A paragraph is dropped (PRD FR-N6, FR-N8) when:
+  - language: it has >= 2 Marathi/Hindi marker words and more of them than
+    Konkani markers (paragraphs with no markers are kept);
+  - orthography: > 15% of its words are malformed (start with a vowel sign,
+    virama, nukta or anusvara; two vowel signs in a row; a doubled virama or
+    nukta), or a word mixes letters and digits (OCR garbage);
+  - numbers: > 40% of its tokens are numbers (tables, census rows).
+A whole document is dropped if it has < 1 Konkani marker per 10 Marathi/Hindi markers.
 
 Usage:
     python scripts/validate_konkani.py --in data/interim/iter1 --out data/interim/iter2
@@ -26,6 +20,8 @@ from collections import Counter
 
 from corpus_utils import NUM, iter_docs, read_doc, tokenize, write_doc
 
+# Marker words: frequent function words that are spelt differently in each language,
+# e.g. "is" = आसा (Konkani) / आहे (Marathi) / है (Hindi); "and" = आनी / आणि / और.
 KONKANI = set("""आसा आसात आसलो आसली आसलें आशिल्लो आशिल्ली आशिल्लें आनी हांव हांवें म्हजो म्हजी म्हजें
 म्हाका तुका ताका तिका तांकां जाल्यार जाल्ल्या जालो जाली जालें न्हय कितें खंय आमी तुमी पूण पुण उपरांत
 खातीर थावन कडेन हांगा थंय केन्ना अशें तशें ताचो ताची ताचें तिचो करतात म्हळें म्हणटात आयलो वचून येवन
@@ -34,9 +30,14 @@ MARATHI = set("""आहे आहेत आहोत आणि मी माझ�
 मध्ये आम्ही तुम्ही आपण साठी त्यांनी त्याला तिला मला तुला केले पाहिजे येथे तेथे""".split())
 HINDI = set("है हैं और में नहीं लिए यह वह था थे थी भी गया किया रहा हुआ हुए को से".split())
 
+# dependent vowel signs (matras)
 MATRA = "ऺऻा-ौॎॏॕ-ॗॢॣ"
+# a word cannot start with a matra, candrabindu/anusvara/visarga (nasal and h signs),
+# nukta (dot below a letter) or virama (removes the inherent "a")
 BAD_START = re.compile(rf"^[{MATRA}ऀ-ः़्]")
+# two matras in a row, a doubled virama or a doubled nukta
 BAD_INSIDE = re.compile(rf"[{MATRA}][{MATRA}]|््|़़")
+# consonant, digits, then a consonant or matra: OCR read a letter as a digit
 LETTER_DIGIT_MIX = re.compile(r"[क-ह][0-9०-९]+[क-हा-ौ]")
 
 MAX_INVALID = 0.15
@@ -45,16 +46,18 @@ MIN_DOC_KOK_RATIO = 0.1
 
 
 def markers(tokens):
+    """Counts of (Konkani, Marathi, Hindi) marker words."""
     return (sum(t in KONKANI for t in tokens), sum(t in MARATHI for t in tokens),
             sum(t in HINDI for t in tokens))
 
 
 def invalid_token(t):
+    """True if the word breaks Devanagari spelling rules (BAD_START, BAD_INSIDE)."""
     return bool(BAD_START.search(t) or BAD_INSIDE.search(t))
 
 
 def judge(para):
-    """Return (reason or None, n_tokens, n_invalid, (k, m, h))."""
+    """Return (drop reason or None, n_tokens, n_invalid, (konkani, marathi, hindi) markers)."""
     toks = tokenize(para)
     words = [t for t in toks if t != NUM]
     k, m, h = markers(words)
@@ -92,6 +95,7 @@ def main():
             else:
                 kept.append(p)
                 st["tokens_out"] += n
+        # fewer than 1 Konkani marker per 10 Marathi/Hindi markers in the whole document
         doc_dropped = st["kok"] < MIN_DOC_KOK_RATIO * (st["mar"] + st["hin"])
         if doc_dropped:
             kept, st["tokens_out"] = [], 0

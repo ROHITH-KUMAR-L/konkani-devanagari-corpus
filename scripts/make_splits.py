@@ -1,21 +1,12 @@
 """Document-level train/dev/test split of the processed corpus (PRD FR-H2).
 
-Whole documents go to one split, so no book, newspaper issue or Wikipedia
-shard is shared between train and test. Within each category documents are
-shuffled with a fixed seed; dev and test each get round(10%) of the documents
-(at least 1 when the category has >= 3 documents), the rest is train.
-
-A domain-balanced copy (PRD FR-C6: no category above --max-share of tokens)
-is written to <out>/balanced/: for any category above the cap, documents are
-kept at evenly spaced positions in doc_id order (for newspapers that spreads
-them over the whole date range) until the category is at the cap. Documents
-keep the split they have in the full corpus.
-
-Outputs in --out:
-    train.txt, dev.txt, test.txt   one sentence per line (full corpus)
-    balanced/{train,dev,test}.txt  same, domain-balanced subset
-    split_manifest.csv            doc_id, category, split, sentences, tokens, in_balanced
-    results/split_summary.json    totals per split and for the balanced subset (--summary)
+Reads data/processed/by_category/*/sentences.tsv -> writes data/splits/{train,dev,test}.txt
+(one sentence per line), data/splits/balanced/, split_manifest.csv and results/split_summary.json.
+Whole documents go to one split, so no book, newspaper issue or Wikipedia shard
+is in both train and test. Per category, documents are shuffled with a fixed seed;
+dev and test each get 10% (at least 1 if the category has >= 3 documents).
+The balanced copy (PRD FR-C6) caps every category at --max-share (60%) of the tokens
+by keeping evenly spaced documents in doc_id order (for news: spread over all dates).
 
 Usage:
     python scripts/make_splits.py --processed data/processed --out data/splits
@@ -64,6 +55,7 @@ def main():
         n_dev = max(1, round(args.dev * n)) if n >= 3 else 0
         n_test = max(1, round(args.test * n)) if n >= 3 else 0
         for i, d in enumerate(ids):
+            # first n_test shuffled documents -> test, next n_dev -> dev, the rest -> train
             split_of[d] = "test" if i < n_test else "dev" if i < n_test + n_dev else "train"
 
     balanced = select_balanced(docs, cat_of, args.max_share)
@@ -118,7 +110,7 @@ def select_balanced(docs, cat_of, max_share):
         cat_tok = {c: sum(tok[d] for d in ids if d in keep) for c, ids in by_cat.items()}
         for c, ids in by_cat.items():
             others = sum(t for k, t in cat_tok.items() if k != c)
-            cap = max_share / (1 - max_share) * others
+            cap = max_share / (1 - max_share) * others   # c / (c + others) <= max_share, solved for c
             if cat_tok[c] <= cap:
                 continue
             # evenly spaced documents: the largest such subset that fits under the cap

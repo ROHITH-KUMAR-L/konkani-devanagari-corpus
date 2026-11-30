@@ -1,7 +1,8 @@
 """Per-document token counts through every cleaning iteration -> results/document_audit.csv.
 
-Shows how much of each source survives each step, so a source that loses an
-unusual share of its text (wrong language, OCR garbage, duplicates) stands out.
+Reads the iter0..iter3 document trees. Shows how much of each source survives
+each step, so a source that loses an unusual share of its text (wrong language,
+OCR garbage, duplicates) stands out. kept_pct = last iteration / first.
 
 Usage:
     python scripts/document_audit.py --iters data/interim/iter0 data/interim/iter1 \

@@ -1,15 +1,10 @@
 """Type-token, frequency and coverage analysis of one corpus iteration.
 
-Input is a document tree (<root>/<category>/<doc_id>.txt). Tokens are words
-with punctuation removed and every number mapped to <NUM> (corpus_utils.tokenize).
-
-Outputs in --out:
-    corpus_statistics.txt   human-readable summary, overall and per category
-    stats.json              same numbers, machine-readable (used by the cleaning log and report)
-    word_frequencies.csv    rank, type, freq, rel_freq, cum_coverage (decreasing frequency)
-    coverage_analysis.csv   types needed for 10..99% token coverage, overall and per category
-    category_statistics.csv one row per category
-    plots/{zipf,heaps,coverage}.png
+Reads a document tree (e.g. data/interim/iter0) and writes to --out:
+corpus_statistics.txt (readable summary), stats.json (same numbers, used by
+build_report.py), word_frequencies.csv, coverage_analysis.csv (types needed
+for 10..99% of tokens), category_statistics.csv and plots/{zipf,heaps,coverage}.png.
+Tokens are words without punctuation, every number mapped to <NUM> (corpus_utils.tokenize).
 
 Usage:
     python scripts/analyze_corpus.py --in data/interim/iter0 --out results/iter0 --label "iteration 0 (raw)"
@@ -26,10 +21,13 @@ import numpy as np
 from corpus_utils import iter_docs, read_doc, tokenize
 
 COVERAGE_LEVELS = [10, 25, 50, 75, 90, 95, 99]
-KINDS = ["deva", "num", "latin", "other"]
+KINDS = ["deva", "num", "latin", "other"]       # token kinds from tokenize(keep_kind=True)
 
 
 def basic_stats(counts, kinds):
+    """Tokens N, types V, TTR (V/N), root TTR (V/sqrt N), hapax and dis legomena, token kinds.
+
+    Hapax legomena are types seen once; dis legomena are types seen twice."""
     n = sum(counts.values())
     v = len(counts)
     hapax = sum(1 for c in counts.values() if c == 1)
@@ -46,16 +44,18 @@ def basic_stats(counts, kinds):
 
 
 def coverage(counts):
+    """Types needed (most frequent first) for each COVERAGE_LEVELS % of tokens, and the coverage curve."""
     freqs = np.array(sorted(counts.values(), reverse=True), dtype=np.int64)
     cum = np.cumsum(freqs) / freqs.sum()
     out = {}
     for lvl in COVERAGE_LEVELS:
-        k = int(np.searchsorted(cum, lvl / 100 - 1e-12) + 1)
+        k = int(np.searchsorted(cum, lvl / 100 - 1e-12) + 1)   # tiny margin for float rounding
         out[lvl] = k
     return out, cum
 
 
 def heaps_curve(token_stream, points=200):
+    """Vocabulary size V after N tokens, sampled at about `points` log-spaced N."""
     seen, xs, ys = set(), [], []
     n = len(token_stream)
     marks = set(np.unique(np.geomspace(1, n, points).astype(int)))
@@ -110,6 +110,7 @@ def main():
         stats["categories"][cat] = s
 
     # Zipf (fit over ranks 10..10000 where the law usually holds) and Heaps
+    # (fit from N = 1000 on; the start of the curve is noisy)
     freqs = np.array(sorted(overall.values(), reverse=True), dtype=float)
     ranks = np.arange(1, len(freqs) + 1)
     lo, hi = 10, min(10000, len(freqs))
@@ -187,6 +188,7 @@ def main():
 
 
 def plot(pdir, ranks, freqs, cum, hx, hy, k, beta, slope, label):
+    """Write zipf.png, heaps.png and coverage.png to pdir."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

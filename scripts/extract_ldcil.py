@@ -1,8 +1,10 @@
 """Extract plain text and metadata from LDC-IL Konkani XML sample files.
 
 The LDC-IL "Gold Standard Konkani Raw Text Corpus" files are hand-typed and
-proofread, so they need no OCR cleaning. Each <p> in <body> is written as one
-line (one paragraph per line) and the <Header> fields go into a metadata CSV.
+proofread, so they need no OCR cleaning. Reads data/raw/08_ldcil_gold_sample/*.xml
+-> writes one .txt per file (each <p> in <body> on one line) to
+data/interim/08_ldcil_gold_sample, and the <Header> fields to a metadata CSV.
+extract_text.py then adds these files to iteration 0.
 
 Usage:
     python scripts/extract_ldcil.py \
@@ -25,11 +27,13 @@ META_FIELDS = [
 
 
 def clean_paragraph(p):
+    """NFC-normalise a paragraph and collapse all whitespace to single spaces."""
     p = unicodedata.normalize("NFC", p)
     return re.sub(r"\s+", " ", p).strip()
 
 
 def parse_file(path):
+    """Return (header metadata dict, list of paragraph texts) for one XML file."""
     root = ET.parse(path).getroot()
     meta = {}
     for field in META_FIELDS:

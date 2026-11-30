@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
+// Page tests: render <App /> in a fake browser (jsdom) with fetch stubbed, click like a user,
+// and check what the page shows. Run: cd scripts/demo && npm test
 import React from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App, { entitySpans, highlight } from "./App";
 
+// jsdom has no real localStorage or scrolling, so replace them with no-ops.
 beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
   vi.stubGlobal("scrollTo", () => {});

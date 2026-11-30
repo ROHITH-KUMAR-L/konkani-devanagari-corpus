@@ -1,9 +1,9 @@
 """Fill the Phase 1 report and cleaning log with the numbers of the latest pipeline run.
 
-docs/templates/{report,data_cleaning_log}.md hold the text with {{placeholders}};
-this script computes every placeholder from results/, metadata/ and data/eval/
-and writes docs/report.md and docs/data_cleaning_log.md. Edit the templates,
-not the generated files. An unknown placeholder is an error.
+Last pipeline step: results/, metadata/, data/eval/ -> docs/report.md and
+docs/data_cleaning_log.md. docs/templates/{report,data_cleaning_log}.md hold the
+text with {{placeholders}}; this script computes every placeholder. Edit the
+templates, not the generated files. An unknown placeholder is an error.
 
 Usage (after scripts/run_phase1.sh):
     python scripts/build_report.py
@@ -21,18 +21,23 @@ ROOT = Path(__file__).resolve().parent.parent
 CAT_NAMES = {"01_literature": "Literature", "02_news_media": "News", "03_education_science": "Education",
              "04_culture_history": "Culture/history", "05_public_information": "Public information",
              "06_web_articles": "Web (Wikipedia)", "07_oral_transcripts": "Oral transcripts"}
+# English glosses for the most frequent words listed in the report
 GLOSS = {"आनी": "and", "ह्या": "this, oblique", "आसा": "is", "एक": "one", "ना": "not", "ताका": "to him",
          "पूण": "but", "तो": "he/that", "ते": "they/that", "हे": "this/these", "खातीर": "for", "अशें": "thus",
          "आसात": "are", "जाता": "becomes", "हो": "this"}
+# spelling variants whose frequencies the report compares
 VARIANTS = [("पूण", "पुण"), ("म्हूण", "म्हणून"), ("सगळ्यांत", "सगल्यांत"), ("हांव", "हाव")]
+# words of the template-made Wikipedia village stubs; their raw-corpus rank shows the effect
 TEMPLATE_WORDS = ["गांवांत", "उपलब्ध", "सगळ्यांत", "लागीं", "अंतराचेर", "किलोमिटर"]
 
 
 def n(x):
+    """1234567 -> '1,234,567'."""
     return f"{x:,}"
 
 
 def pct(x, d=1):
+    """0.1234 -> '12.3' (percent, d decimals)."""
     return f"{100 * x:.{d}f}"
 
 
@@ -41,16 +46,19 @@ def load(p):
 
 
 def rows(p, delim=","):
+    """Rows of a CSV (or TSV) file in the repo, as dicts."""
     with open(ROOT / p, encoding="utf-8") as f:
         return list(csv.DictReader(f, delimiter=delim, quoting=csv.QUOTE_NONE if delim == "\t" else csv.QUOTE_MINIMAL))
 
 
 def freq_table(p):
+    """{word: (rank, freq)} from a word_frequencies.csv."""
     with open(ROOT / p, encoding="utf-8") as f:
         return {r["type"]: (int(r["rank"]), int(r["freq"])) for r in csv.DictReader(f)}
 
 
 def seg_eval(p):
+    """Gold boundary count and precision/recall/F1 parsed from a segmentation_eval*.txt."""
     t = (ROOT / p).read_text(encoding="utf-8")
     b = re.search(r"gold boundaries (\d+), TP (\d+), FP (\d+), FN (\d+)", t)
     s = re.search(r"precision ([\d.]+)\s+recall ([\d.]+)\s+F1 ([\d.]+)", t)
@@ -58,21 +66,24 @@ def seg_eval(p):
 
 
 def gold_paragraphs(p):
+    """Number of paragraphs in a gold file (lines starting with # are comments)."""
     return sum(1 for l in (ROOT / p).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#"))
 
 
 def md_table(header, body):
+    """Markdown table from a header row and body rows."""
     out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     out += ["| " + " | ".join(str(c) for c in r) + " |" for r in body]
     return "\n".join(out)
 
 
 def values():
+    """Compute the value of every {{placeholder}} from the pipeline outputs."""
     V = {"date": dt.date.today().strftime("%d %b %Y")}
     S = [load("results/iter0/stats.json"), load("results/iter1/stats.json"),
          load("results/iter2/stats.json"), load("results/stats.json")]
     O = [s["overall"] for s in S]
-    F, R = O[3], O[0]
+    F, R = O[3], O[0]                      # S/O index = iteration; F = final, R = raw
     docs = rows("metadata/documents.csv")
     audit = rows("results/document_audit.csv")
     qc = {r["doc_id"]: r for r in rows("metadata/quality_checks.csv")}
@@ -229,6 +240,7 @@ def values():
     wl = rows("results/word_length_distribution.csv")
 
     def wstats(col):
+        """Mean and median word length from one column of word_length_distribution.csv."""
         cnt = {int(r["length"]): int(r[col]) for r in wl}
         tot_ = sum(cnt.values())
         mean = sum(k * v for k, v in cnt.items()) / tot_
@@ -280,6 +292,7 @@ def values():
 
 
 def render(template, V):
+    """Replace every {{name}} with V[name]; an unknown name raises KeyError."""
     def sub(m):
         k = m.group(1)
         if k not in V:

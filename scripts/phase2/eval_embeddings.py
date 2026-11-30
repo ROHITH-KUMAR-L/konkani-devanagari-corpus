@@ -12,9 +12,12 @@ For every model in <models>/*.kv (written by train_embeddings.py):
   * nearest neighbours of probe words -> results/phase2/nearest_neighbours.md
   * t-SNE map of frequent words -> results/phase2/plots/tsne_<model>.png
   * OOV robustness: spelling/OCR-style damage to frequent words (drop anusvara,
-    drop a vowel sign, long/short i/u swap, drop nukta-free virama...) and the
-    cosine between damaged and correct form, word2vec vs FastText.
+    drop a vowel sign, long/short i/u swap, drop virama) and the cosine
+    between damaged and correct form, word2vec vs FastText.
   * learning curve: models in <models>/lc/ (10/25/50%) plus the main model (100%).
+
+Key idea: FastText builds a vector from character n-grams, so it can embed a
+misspelt or unseen word; word2vec and GloVe cannot.
 
 Outputs (in --out, default results/phase2):
   embedding_eval.csv             model, metric, value, coverage, n
@@ -37,6 +40,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+# cap BLAS threads before numpy is imported (env vars are read only at import time)
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "4")
 
@@ -50,6 +54,7 @@ PROBES = ["आवय", "भाव", "गोंय", "पणजी", "कों�
           "घरांत", "शाळा", "गेलो", "करता", "उदक", "पावस", "शिक्षक", "आमदार", "कविता", "दोन", "मोग"]
 
 ANUSVARA, CANDRABINDU, NUKTA, VIRAMA = "ं", "ँ", "़", "्"
+# MATRAS: dependent vowel signs; SWAPS: short <-> long i and u
 MATRAS = set("ािीुूृेैोौॅॉ")
 SWAPS = {"ि": "ी", "ी": "ि", "ु": "ू", "ू": "ु"}
 
@@ -67,6 +72,7 @@ def load_models(model_dir):
 
 
 def is_fasttext(kv):
+    """True for FastText vectors (they carry a character n-gram table)."""
     return hasattr(kv, "vectors_ngrams")
 
 
@@ -76,6 +82,7 @@ def read_tsv(path):
 
 
 def train_counts(tok_file):
+    """Word frequencies in the tokenised training file."""
     c = Counter()
     with open(tok_file, encoding="utf-8") as f:
         for line in f:
@@ -84,6 +91,7 @@ def train_counts(tok_file):
 
 
 def unit(m):
+    """Scale rows to length 1 (zero rows left as zero), so a dot product is a cosine."""
     n = np.linalg.norm(m, axis=-1, keepdims=True)
     n[n == 0] = 1
     return m / n
@@ -109,6 +117,7 @@ def similarity(kv, pairs, oov_ok=False, n_boot=1000, seed=42):
     rho = spearmanr(gold, pred).statistic
     if n_boot == 0:
         return float(rho), (float("nan"), float("nan")), len(gold)
+    # bootstrap: resample pairs with replacement, recompute rho, take the 2.5/97.5 percentiles
     rng = np.random.default_rng(seed)
     g, q = np.array(gold), np.array(pred)
     boots = []
@@ -140,12 +149,13 @@ class Index:
         for w in exclude:
             if w in self.w2i:
                 sims[self.w2i[w]] = -np.inf
-        top = np.argpartition(-sims, k)[:k]
+        top = np.argpartition(-sims, k)[:k]          # top k without a full sort
         top = top[np.argsort(-sims[top])]
         return [(self.words[i], float(sims[i])) for i in top]
 
 
 def analogies(index, questions):
+    """3CosAdd: a : b :: c : ?  ->  word nearest to b - a + c (a, b, c excluded). Counts per category."""
     per_cat = defaultdict(lambda: [0, 0, 0])          # n, covered, correct
     for q in questions:
         a, b, c, d = q["a"], q["b"], q["c"], q["d"]
@@ -161,6 +171,7 @@ def analogies(index, questions):
 
 
 def analogy_summary(per_cat):
+    """Totals over categories: (questions, covered, correct)."""
     n = sum(r[0] for r in per_cat.values())
     cov = sum(r[1] for r in per_cat.values())
     cor = sum(r[2] for r in per_cat.values())
@@ -170,7 +181,7 @@ def analogy_summary(per_cat):
 # ------------------------------------------------------------------ OOV robustness
 
 def damage_variants(word):
-    """Yield (damage_type, variant) for a word; one variant per type (first position)."""
+    """Dict damage_type -> damaged spelling of a word; one variant per type."""
     out = {}
     if ANUSVARA in word:
         out["drop_anusvara"] = word.replace(ANUSVARA, "", 1)
@@ -191,6 +202,7 @@ def damage_variants(word):
 def oov_robustness(models, counts, n_words=400, seed=42):
     """Damage frequent content words; compare cosine(damaged, correct) across models."""
     rng = random.Random(seed)
+    # skip the 100 most frequent words (mostly function words)
     freq = [w for w, n in counts.most_common(5000)[100:] if w != "<NUM>" and len(w) >= 3]
     words = freq[:n_words]
     items = []                                       # (type, correct, variant, variant_seen_in_train)
@@ -203,6 +215,7 @@ def oov_robustness(models, counts, n_words=400, seed=42):
     indexes = {name: Index(kv) for name, kv in models.items()}
     for name, kv in models.items():
         idx = indexes[name]
+        # baseline: mean cosine of random word pairs, to judge what a "high" cosine is
         base = np.mean([cos(kv, a, b) for a, b in rand_pairs if a != b and a in idx.w2i and b in idx.w2i])
         for t in sorted({i[0] for i in items}) + ["ALL"]:
             sel = [i for i in items if (t == "ALL" or i[0] == t) and i[1] in idx.w2i]
@@ -256,6 +269,7 @@ def devanagari_font():
 
 
 def setup_matplotlib():
+    """Use a Devanagari font for plot labels; return its family name or None."""
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import font_manager as fm
@@ -269,6 +283,7 @@ def setup_matplotlib():
 
 
 def tsne_plot(name, kv, words, out_png, labels=True, seed=42):
+    """2-D t-SNE map of the given words (cosine metric on unit vectors)."""
     import matplotlib.pyplot as plt
     from sklearn.manifold import TSNE
     X = unit(np.stack([kv[w] for w in words]))

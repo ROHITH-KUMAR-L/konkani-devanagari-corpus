@@ -1,18 +1,13 @@
 """Cleaning iteration 3: remove duplicate paragraphs and near-duplicate documents.
 
-Input/output are document trees with one paragraph per line.
-
-  1. Exact paragraph duplicates (PRD FR-N7): paragraphs are compared on their
-     letters and vowel signs only (punctuation, digits and spaces ignored), across the whole
-     corpus. The first occurrence (category order, then doc_id) is kept. This
-     removes repeated newspaper boilerplate and template-generated Wikipedia
-     village stubs.
-  2. Near-duplicate documents: MinHash (128 hashes) over word 5-gram shingles;
-     a document whose estimated Jaccard similarity with an earlier kept
-     document is >= --threshold is dropped. Paragraphs of a dropped document do
-     not count as seen, so a later copy of them is kept.
-
-Writes one row per document to metadata/dedup_log.csv.
+Pipeline: data/interim/iter2 -> data/interim/iter3, plus metadata/dedup_log.csv.
+  1. Exact duplicate paragraphs (PRD FR-N7), across the whole corpus. Paragraphs
+     are compared on letters and vowel signs only (punctuation, digits, spaces
+     ignored); the first copy (category order, then doc_id) is kept. This removes
+     repeated newspaper boilerplate and template Wikipedia village stubs.
+  2. Near-duplicate documents: MinHash (128 hashes) over word 5-grams. A document
+     whose estimated Jaccard similarity with an earlier kept one is >= --threshold
+     (0.8) is dropped; its paragraphs do not count as seen, so a later copy is kept.
 
 Usage:
     python scripts/deduplicate.py --in data/interim/iter2 --out data/interim/iter3
@@ -28,32 +23,38 @@ import numpy as np
 
 from corpus_utils import iter_docs, read_doc, tokenize, write_doc
 
-NUM_HASHES = 128
-SHINGLE = 5
+NUM_HASHES = 128                                      # signature length
+SHINGLE = 5                                           # words per shingle (5-gram)
 PRIME = 4294967311                                    # > 2^32
+# NUM_HASHES random hash functions h(x) = (A*x + B) mod PRIME; fixed seed, same every run
 rng = np.random.default_rng(12345)
 A = rng.integers(1, 2 ** 31, NUM_HASHES, dtype=np.uint64)
 B = rng.integers(0, 2 ** 31, NUM_HASHES, dtype=np.uint64)
 
 
 def para_key(p):
-    # letters and combining marks (matras, virama, anusvara, nukta) only. A plain
-    # re.sub(r"[\W\d_]+", "", p) also deleted the marks, since Python's \w does not
-    # include them, so "तो घरा गेलो" and "ती घरी गेली" were counted as duplicates.
+    """MD5 of the paragraph's letters and combining marks, or None if it has no letters."""
+    # Combining marks (matras = vowel signs, virama, anusvara, nukta) must stay:
+    # Python's \w does not match them, and without them "तो घरा गेलो" and
+    # "ती घरी गेली" would get the same key.
     letters = "".join(c for c in p if _is_letter(c))
     return hashlib.md5(letters.encode("utf-8")).digest() if letters else None
 
 
 @functools.lru_cache(maxsize=None)
 def _is_letter(c):
+    """True for a letter (L*) or combining mark (M*); cached per character."""
     return unicodedata.category(c)[0] in "LM"
 
 
 def minhash(tokens):
+    """MinHash signature of the document's set of word 5-grams, or None if it is too short."""
     if len(tokens) < SHINGLE:
         return None
     sh = {" ".join(tokens[i:i + SHINGLE]) for i in range(len(tokens) - SHINGLE + 1)}
     x = np.fromiter((zlib.crc32(s.encode("utf-8")) for s in sh), dtype=np.uint64, count=len(sh))
+    # crc32 turns each shingle into a number; row i of the matrix is hash function i
+    # over all shingles, and its minimum is signature value i
     return ((np.outer(A, x) + B[:, None]) % PRIME).min(axis=1)
 
 
@@ -80,7 +81,7 @@ def main():
         near, sim = "", 0.0
         if sig is not None:
             for other_id, other in kept_sigs:
-                s = float(np.mean(sig == other))
+                s = float(np.mean(sig == other))      # share of equal values estimates Jaccard similarity
                 if s >= args.threshold and s > sim:
                     near, sim = other_id, s
         if near:

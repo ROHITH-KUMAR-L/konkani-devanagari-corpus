@@ -29,6 +29,7 @@ import sys
 import time
 from pathlib import Path
 
+# cap BLAS threads before numpy is imported (env vars are read only at import time)
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "4")
 
@@ -72,8 +73,12 @@ def tokenise_file(src, dst, fraction=1.0, seed=42):
 # ------------------------------------------------------------------ gensim models
 
 def train_gensim(name, corpus_file, args):
+    """Train one gensim model (CBOW predicts a word from its context; skip-gram the reverse)."""
     from gensim.models import FastText, Word2Vec
 
+    # negative=5: each true (word, context) pair is contrasted with 5 random words;
+    # sample=1e-4 down-samples very frequent words (particles, postpositions).
+    # FastText adds vectors of character n-grams, which helps a rich-morphology language.
     common = dict(corpus_file=str(corpus_file), vector_size=args.dim, window=args.window,
                   min_count=args.min_count, epochs=args.epochs, negative=5, sample=1e-4,
                   workers=args.workers, seed=args.seed)
@@ -93,6 +98,7 @@ def train_gensim(name, corpus_file, args):
 # ------------------------------------------------------------------ GloVe (numpy)
 
 def glove_vocab(corpus_file, max_vocab, min_count):
+    """The max_vocab most frequent words with count >= min_count."""
     from collections import Counter
     c = Counter()
     with open(corpus_file, encoding="utf-8") as f:
@@ -117,7 +123,8 @@ def glove_cooccurrence(corpus_file, w2i, window, chunk=50000):
         sid = np.asarray(sid, dtype=np.int32)
         rows, cols, vals = [], [], []
         for d in range(1, window + 1):
-            a, b = ids[:-d], ids[d:]
+            a, b = ids[:-d], ids[d:]           # all token pairs at distance d
+            # same sentence and both words in the vocabulary
             m = (sid[:-d] == sid[d:]) & (a >= 0) & (b >= 0)
             rows += [a[m], b[m]]
             cols += [b[m], a[m]]
@@ -149,6 +156,11 @@ def _scatter(idx):
 
 
 def train_glove(corpus_file, args):
+    """GloVe: fit w_i . c_j + b_i + b_j ~ log X_ij on non-zero co-occurrences, weighted by f(X_ij).
+
+    Loss = sum f(X_ij) (w_i . c_j + b_i + b_j - log X_ij)^2, with
+    f(x) = min(1, (x / x_max)^0.75) so rare pairs count less and frequent pairs are capped.
+    """
     from gensim.models import KeyedVectors
 
     words = glove_vocab(corpus_file, args.glove_vocab, args.min_count)
@@ -169,7 +181,7 @@ def train_glove(corpus_file, args):
     bc = np.zeros(V, np.float32)
     HW, HC = np.ones((V, d), np.float32), np.ones((V, d), np.float32)   # AdaGrad accumulators
     hbw, hbc = np.ones(V, np.float32), np.ones(V, np.float32)
-    lr, B = args.glove_lr, 100_000
+    lr, B = args.glove_lr, 100_000          # B = co-occurrence cells per mini-batch
     for ep in range(args.glove_epochs):
         perm = rng.permutation(len(x))
         loss = 0.0
@@ -177,8 +189,8 @@ def train_glove(corpus_file, args):
             p = perm[s:s + B]
             i, j = I[p], J[p]
             wi, cj = W[i], C[j]
-            diff = np.einsum("ij,ij->i", wi, cj) + bw[i] + bc[j] - logx[p]
-            fd = fx[p] * diff
+            diff = np.einsum("ij,ij->i", wi, cj) + bw[i] + bc[j] - logx[p]   # (B,) residuals
+            fd = fx[p] * diff                  # gradient of the loss w.r.t. the prediction
             loss += 0.5 * float(np.dot(fd, diff))
             gw = fd[:, None] * cj
             gc = fd[:, None] * wi
@@ -202,6 +214,7 @@ def train_glove(corpus_file, args):
 # ------------------------------------------------------------------ main
 
 def train_one(name, corpus_file, out_path, args):
+    """Train and save one model; return the training time in seconds."""
     t0 = time.time()
     kv = train_glove(corpus_file, args) if name == "glove" else train_gensim(name, corpus_file, args)
     out_path.parent.mkdir(parents=True, exist_ok=True)

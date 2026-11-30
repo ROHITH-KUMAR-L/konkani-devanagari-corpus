@@ -1,25 +1,27 @@
-"""Konkani NLP demo: one local web page that runs the project's own code and models.
+"""Konkani NLP demo server: one local web page that runs the project's own code and models.
 
-Tabs (each backed by the module named):
-  Language check     validate_konkani.judge          Konkani / Marathi / Hindi marker counts, orthography
-  Sentences          clean_text + segment_sentences  sentence splitting, tokens, aksharas
-  Tokenisers         SentencePiece models            word vs BPE-32k vs Unigram-16k pieces, fertility
-  Autocomplete       word trigram counts (train)     next-word suggestions, stupid backoff
-  Similar words      FastText (ft25)                 nearest neighbours and analogies
-  Generate           Phase 3 LSTM                    continue a prompt with the neural LM
-  Names (NER)        ner_baselines.rule_tag          gazetteer + rule tagger (PER, LOC, ORG, MISC, DATE)
-  Corpus search      data/processed sentences        word frequency, rank and example sentences
-  Translate buttons  IndicTrans2 (AI4Bharat)         Konkani -> English per sentence; an OUTSIDE pretrained
-                                                     model (we have no parallel data), not project work
+The React page (built into dist/) is served from "/". Each tool on the page sends
+POST /api/<tool> with a JSON body; the server calls the matching api_<tool> function
+and replies with JSON. Models load on first use and stay in memory.
 
-Everything is loaded lazily on first use and cached in data/models/demo_*.
-Needs the Phase 2/3 environment (.venv-phase2) and the trained models in data/models.
-Translation also needs `transformers<4.50` and `IndicTransToolkit`, and Hugging Face access to the
-gated model ai4bharat/indictrans2-indic-en-dist-200M (accept its terms, then `.venv-phase2/bin/hf auth login`).
+Tool            Endpoint    Project code it uses
+  Language check  langid      clean_text + validate_konkani.judge (Konkani/Marathi/Hindi markers)
+  Sentences       segment     clean_text + segment_sentences (sentences, words, aksharas)
+  Tokenisers      tokenize    SentencePiece models (BPE / Unigram pieces, pieces per word)
+  Autocomplete    complete    word trigram counts from train.txt, stupid backoff
+  Similar words   similar     FastText vectors (ft25): neighbours and analogies
+  Generate        generate    Phase 3 LSTM language model
+  Names (NER)     ner         ner_baselines.rule_tag with the gazetteer
+  Corpus search   search      data/processed sentences + results/word_frequencies.csv
+  Translate       translate   IndicTrans2 (AI4Bharat): an OUTSIDE pretrained model, not project work
+
+Needs .venv-phase2 and the trained models in data/models. Translation also needs
+`transformers<4.50`, `IndicTransToolkit` and Hugging Face access to the gated model
+ai4bharat/indictrans2-indic-en-dist-200M (accept its terms, then `.venv-phase2/bin/hf auth login`).
 
 Usage:
     .venv-phase2/bin/python scripts/demo/app.py            # then open http://127.0.0.1:8050
-    .venv-phase2/bin/python scripts/demo/app.py --port 8060
+    .venv-phase2/bin/python scripts/demo/app.py --port 8060 --warm --verbose
 """
 import argparse
 import bisect
@@ -58,7 +60,7 @@ MAX_BODY = 1 << 20                  # bytes per API request; the demo inputs are
 log = logging.getLogger("konkani_demo")
 _lock = threading.Lock()            # guards _locks only
 _locks = {}                         # one build lock per resource, so a slow model does not block the others
-_cache = {}
+_cache = {}                         # resource name -> loaded model or data
 _failed = {}                        # resources that cannot load (missing file or package): not retried per request
 
 
@@ -94,7 +96,7 @@ def cached(name, build):
 
 
 class LRU:
-    """Small thread-safe memo for deterministic results (search hits, translations)."""
+    """Small thread-safe cache of the most recent results (search hits, translations)."""
 
     def __init__(self, size):
         self.size, self.data, self.lock = size, OrderedDict(), threading.Lock()
@@ -113,6 +115,7 @@ class LRU:
 
 
 def require_text(value, name):
+    """Reject a JSON field that is not a string (the server turns ValueError into HTTP 400)."""
     if not isinstance(value, str):
         raise ValueError(f"{name} must be a string")
     return value
@@ -121,6 +124,7 @@ def require_text(value, name):
 # ------------------------------------------------------------------ language check
 
 def api_langid(text):
+    """Clean each paragraph like the pipeline does, then say whether it is Konkani and why."""
     text = require_text(text, "text")
     from clean_text import LATIN_WORD, OTHER_LETTER, fix_line, is_junk, normalise
     from validate_konkani import judge
@@ -147,6 +151,7 @@ def api_langid(text):
 # ------------------------------------------------------------------ sentences
 
 def api_segment(text):
+    """Split text into sentences; list each word's aksharas (written syllables)."""
     text = require_text(text, "text")
     from clean_text import fix_line, normalise
     from segment_sentences import split_sentences
@@ -163,11 +168,13 @@ def api_segment(text):
 # ------------------------------------------------------------------ tokenisers
 
 def _spm(name):
+    """Load a SentencePiece model from data/models once."""
     import sentencepiece as spm
     return cached(name, lambda: spm.SentencePieceProcessor(model_file=str(MODELS / f"{name}.model")))
 
 
 def api_tokenize(text):
+    """Show the same text as whole words and as pieces from each SentencePiece model."""
     text = require_text(text, "text")
     words = tokenize(text)
     line = " ".join(words)
@@ -185,7 +192,7 @@ class Trigram:
     """Sorted int64 n-gram keys with counts; a context's continuations are one searchsorted range."""
 
     def __init__(self):
-        path = MODELS / "demo_ngram.npz"
+        path = MODELS / "demo_ngram.npz"            # counted once from train.txt, then loaded from this file
         if path.exists():
             z = np.load(path, allow_pickle=False)
             self.vocab = list(z["vocab"])
@@ -227,6 +234,7 @@ class Trigram:
         return keys[lo:hi] - base, counts[lo:hi]
 
     def suggest(self, history, prefix="", k=10):
+        """Top k next words: trigram first, then bigram (x0.4) and unigram (x0.16) if too few."""
         h = [self.index.get(w, -1) for w in (["<s>", "<s>"] + history)[-2:]]
         scores = {}
 
@@ -254,6 +262,7 @@ class Trigram:
 
 
 def api_complete(text):
+    """Next-word suggestions for the text typed so far."""
     text = require_text(text, "text")
     model = cached("trigram", Trigram)
     words = tokenize(text)
@@ -267,12 +276,14 @@ def api_complete(text):
 # ------------------------------------------------------------------ embeddings
 
 def _kv():
+    """Load the FastText vectors (ft25 if present, else ft)."""
     from gensim.models import KeyedVectors
     name = "ft25" if (MODELS / "ft25.kv").exists() else "ft"
     return cached("fasttext", lambda: KeyedVectors.load(str(MODELS / f"{name}.kv")))
 
 
 def api_similar(word, a="", b="", c=""):
+    """Nearest neighbours of `word`, or the analogy a : b :: c : ?"""
     word, a, b, c = (
         require_text(value, name) for value, name in ((word, "word"), (a, "a"), (b, "b"), (c, "c"))
     )
@@ -297,6 +308,8 @@ def api_similar(word, a="", b="", c=""):
 # ------------------------------------------------------------------ LSTM generation
 
 class Generator:
+    """The Phase 3 LSTM language model, loaded once, used to continue a prompt."""
+
     def __init__(self):
         ckpt = MODELS / "extended/phase3_lstm.pt"
         if not ckpt.exists():
@@ -341,6 +354,7 @@ class Generator:
         return h[:, -1], state
 
     def generate(self, prompt, n=3, temperature=0.8, top_k=40, max_units=40):
+        """Sample n continuations of `prompt` with top-k sampling, stopping at end of sentence."""
         torch, nl = self.torch, self.nl
         prompt_ids = self.sp.encode(" ".join(tokenize(prompt)), out_type=int) if prompt.strip() else []
         gen = torch.Generator().manual_seed(int(time.time()))
@@ -370,6 +384,7 @@ class Generator:
 
 
 def api_generate(prompt, temperature=0.8):
+    """Continue a prompt three times; temperature is clamped to the slider range 0.3-1.5."""
     prompt = require_text(prompt, "prompt")
     try:
         t = float(temperature)
@@ -390,6 +405,7 @@ def ner_tokens(line):
 
 
 def _ner():
+    """The rule tagger and its gazetteer (seed list plus names from the silver dev set)."""
     from ner_baselines import rule_tag
     from ner_common import gazetteer_from_sents, load_gazetteer, read_conll
     gaz = load_gazetteer(ROOT / "data/eval/ner/gazetteer_seed.tsv")
@@ -400,6 +416,7 @@ def _ner():
 
 
 def api_ner(text):
+    """Tag each line with PER/LOC/ORG/MISC/DATE using rules and the gazetteer."""
     text = require_text(text, "text")
     rule_tag, gaz = cached("ner", _ner)
     out = []
@@ -417,6 +434,7 @@ def api_ner(text):
 # ------------------------------------------------------------------ corpus search
 
 def _corpus():
+    """Load word frequencies and all corpus sentences for search."""
     freq = {}
     with open(ROOT / "results/word_frequencies.csv", encoding="utf-8") as f:
         next(f)
@@ -475,6 +493,7 @@ def find_sentences(corpus, word, limit):
 
 
 def api_search(word, limit=25):
+    """Frequency, rank and example sentences for one word."""
     word = require_text(word, "word")
     word = word.strip()
     if not word:
@@ -498,6 +517,8 @@ MT_MODEL = "ai4bharat/indictrans2-indic-en-dist-200M"
 
 
 class Translator:
+    """IndicTrans2 Konkani-to-English model (outside model, used only for the Translate buttons)."""
+
     def __init__(self):
         import torch
         try:
@@ -542,6 +563,7 @@ _translation_cache = LRU(128)
 
 
 def api_translate(sentences):
+    """English for each sentence, in the same positions as the input list."""
     if not isinstance(sentences, list) or not all(isinstance(s, str) for s in sentences):
         raise ValueError("sentences must be a list of strings")
     # Positions are kept: the page matches translations to its sentences by index, so a blank
@@ -553,7 +575,7 @@ def api_translate(sentences):
     mt = cached("translator", Translator)
     out = []
     for i in range(0, len(sents), 8):
-        chunk = tuple(sents[i:i + 8])          # same batches as before, so results are unchanged
+        chunk = tuple(sents[i:i + 8])          # fixed batches of 8, so a cached batch gives the same result
         out += _translation_cache.get(chunk, lambda: list(mt.translate(list(chunk))))
     it = iter(out)
     return {"translations": [next(it) if s.strip() else "" for s in sentences], "model": MT_MODEL}
@@ -570,6 +592,8 @@ JSON_TYPE = "application/json; charset=utf-8"
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Serves the built React page (GET) and the JSON API (POST /api/<tool>)."""
+
     server_version = "KonkaniDemo"
     sys_version = ""
 
@@ -591,6 +615,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj, ensure_ascii=False), JSON_TYPE)
 
     def do_GET(self):
+        """Serve index.html and the files in dist/assets; everything else is 404."""
         route = unquote(urlsplit(self.path).path)
         index = route in ("/", "/index.html")
         try:
@@ -625,6 +650,7 @@ class Handler(BaseHTTPRequestHandler):
         log.info("POST /api/%s %d %.0f ms", name, code, (time.perf_counter() - t) * 1000)
 
     def _post(self, name):
+        """Check the request, call the API function and send JSON; returns the HTTP status."""
         fn = API.get(name)
         if not fn:
             self._json(404, {"error": f"unknown endpoint {name}"})
@@ -661,10 +687,10 @@ class Handler(BaseHTTPRequestHandler):
         except (FileNotFoundError, ImportError) as e:
             code, msg = 503, str(e)                 # a model or optional package is not installed
         except NotInVocab as e:
-            code, msg = 422, str(e)
+            code, msg = 422, str(e)                 # well-formed request, but the word has no vector
         except ValueError as e:
             code, msg = 400, str(e)
-        except Exception:
+        except Exception:                           # full traceback goes to the log, not to the browser
             log.exception("demo API endpoint %s failed", name)
             code, msg = 500, "internal server error (details in the server log)"
         else:
@@ -678,6 +704,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Parse options, optionally preload every model, then serve until Ctrl+C."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8050)
     ap.add_argument("--host", default="127.0.0.1")

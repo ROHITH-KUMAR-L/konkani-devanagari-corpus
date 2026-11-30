@@ -47,6 +47,7 @@ def ner_tokens(text):
 
 
 def load_categories(documents_path):
+    """doc_id -> category from documents.jsonl."""
     cats = {}
     with open(documents_path, encoding="utf-8") as f:
         for line in f:
@@ -56,6 +57,7 @@ def load_categories(documents_path):
 
 
 def candidates(sentences_path, cats, min_tok, max_tok, min_deva):
+    """Sentences that pass the length and Devanagari filters, grouped by category."""
     by_cat = defaultdict(list)
     csv.field_size_limit(10**8)
     with open(sentences_path, encoding="utf-8", newline="") as f:
@@ -76,6 +78,7 @@ def candidates(sentences_path, cats, min_tok, max_tok, min_deva):
 
 
 def allocate(sizes, n, floor):
+    """Sample size per category: proportional to sqrt(size), at least floor, total n."""
     w = {c: math.sqrt(s) for c, s in sizes.items()}
     tot = sum(w.values())
     alloc = {c: min(sizes[c], max(floor, round(n * w[c] / tot))) for c in sizes}
@@ -115,6 +118,8 @@ def main():
     for c in sorted(by_cat):
         pool = by_cat[c]
         pick = rng.sample(pool, alloc[c])
+        # rank i of alloc[c] maps to a random point in [i/alloc, (i+1)/alloc);
+        # sorting all categories by it interleaves them, so every prefix is stratified
         for i, item in enumerate(pick):
             ranked.append(((i + rng.random()) / alloc[c], c, item))
     ranked.sort(key=lambda r: r[0])

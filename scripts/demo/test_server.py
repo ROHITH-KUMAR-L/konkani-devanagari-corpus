@@ -1,4 +1,8 @@
-"""Smoke checks for the bundled React app's local HTTP routes."""
+"""Smoke tests for the demo server (app.py): static files and the JSON API.
+
+Each test starts its own server on a free port, so the running demo is not touched.
+Run: .venv-phase2/bin/python -m unittest scripts/demo/test_server.py
+"""
 import importlib.util
 import re
 import tempfile
@@ -13,12 +17,15 @@ import json
 from unittest.mock import patch
 
 
+# app.py is a script, not a package module, so load it from its file path.
 spec = importlib.util.spec_from_file_location("demo_app", Path(__file__).with_name("app.py"))
 demo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(demo)
 
 
 class StaticRoutesTest(unittest.TestCase):
+    """GET routes: the built page, its assets, and path-escape attempts."""
+
     def test_checked_in_build_loads_its_javascript_from_local_server(self):
         self.assertTrue((demo.DIST / "index.html").is_file(), "Build the React app with npm run build")
         server = ThreadingHTTPServer(("127.0.0.1", 0), demo.Handler)
@@ -68,6 +75,8 @@ class StaticRoutesTest(unittest.TestCase):
 
 
 class ApiRoutesTest(unittest.TestCase):
+    """POST /api/<tool>: good requests, client errors (4xx) and server errors (5xx)."""
+
     def setUp(self):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), demo.Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -79,6 +88,7 @@ class ApiRoutesTest(unittest.TestCase):
         self.thread.join()
 
     def post(self, name, body, ctype="application/json"):
+        """Send a raw POST and return (status, parsed JSON); every reply must be JSON."""
         conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
         headers = {"Content-Type": ctype} if ctype else {}
         conn.request("POST", "/api/" + name, body=body, headers=headers)

@@ -14,6 +14,13 @@ with seqeval, conlleval-style matching):
 It also runs 5-fold cross-validation of the crf_dev setup over all 300 silver
 sentences, because a 150-sentence test set gives very wide error bars.
 
+Key idea: a linear-chain CRF scores a whole tag sequence as the sum of
+feature weights per token plus a transition weight for each adjacent tag pair
+(e.g. B-PER -> I-PER is likely, O -> I-PER is not), and decodes the best
+sequence with Viterbi.
+
+Usage: python scripts/phase3/ner_baselines.py [--ner-dir data/eval/ner] [--outdir results/phase3]
+
 Outputs: results/phase3/ner_scores.csv, results/phase3/ner_cv.csv,
          results/phase3/ner_test_predictions.tsv,
          results/phase3/ner_token_confusion_matrix.csv (token-level diagnostic)
@@ -61,6 +68,7 @@ def is_weekday(t):
 
 
 def rule_tag(tokens, gaz):
+    """Gazetteer longest match, then hand rules for DATE and PER on the still-untagged tokens."""
     tags = gazetteer_tag(tokens, gaz)
     n = len(tokens)
 
@@ -107,6 +115,7 @@ def rule_tag(tokens, gaz):
 # ------------------------------------------------------------------ CRF
 
 def word_feats(tok, prefix, gtag):
+    """Features of a neighbouring token, keys prefixed with its offset (-1:, +2:, ...)."""
     stem = strip_suffix(tok)
     return {
         f"{prefix}w": tok,
@@ -130,6 +139,7 @@ def sent2features(tokens, seed_gaz):
 
 
 def _sent2features(tokens, seed_gaz):
+    """One feature dict per token: word, stem/suffix, prefixes, shape, gazetteer tag, +-2 context."""
     gtags = gazetteer_tag(tokens, seed_gaz)
     feats = []
     for i, t in enumerate(tokens):
@@ -137,6 +147,7 @@ def _sent2features(tokens, seed_gaz):
             "bias": 1.0,
             "w": t,
             "stem": strip_suffix(t),
+            # character suffixes catch case markers and inflections the stem list misses
             "suf1": t[-1:], "suf2": t[-2:], "suf3": t[-3:], "suf4": t[-4:],
             "pre1": t[:1], "pre2": t[:2], "pre3": t[:3],
             "len": min(len(t), 10),
@@ -170,6 +181,8 @@ def _sent2features(tokens, seed_gaz):
 
 
 def train_crf(train, seed_gaz, c1, c2, iters=200):
+    """Linear-chain CRF; c1 = L1 and c2 = L2 regularisation strength."""
+    # all_possible_transitions: learn weights (also negative ones) for tag pairs never seen in training
     crf = sklearn_crfsuite.CRF(algorithm="lbfgs", c1=c1, c2=c2, max_iterations=iters,
                                all_possible_transitions=True)
     crf.fit([sent2features(s.tokens, seed_gaz) for s in train], [s.tags for s in train])
@@ -181,11 +194,13 @@ def predict(crf, sents, seed_gaz):
 
 
 def micro_f1(gold, pred):
+    """Entity-level micro F1 (an entity counts only if type and both boundaries match)."""
     rep = classification_report(gold, pred, output_dict=True, zero_division=0)
     return rep["micro avg"]["f1-score"]
 
 
 def kfold(items, k, seed):
+    """Yield (train, test) for k folds of a seeded shuffle."""
     idx = list(range(len(items)))
     random.Random(seed).shuffle(idx)
     for f in range(k):
@@ -197,6 +212,7 @@ GRID = [(0.05, 0.01), (0.1, 0.05), (0.1, 0.1), (0.3, 0.05), (0.5, 0.1), (1.0, 0.
 
 
 def _grid_fold_f1(job):
+    """F1 of one (c1, c2) setting on one validation fold."""
     tr, va, seed_gaz, c1, c2 = job
     crf = train_crf(tr, seed_gaz, c1, c2)
     return micro_f1([s.tags for s in va], predict(crf, va, seed_gaz))
@@ -214,6 +230,7 @@ def _map(fn, jobs, n_jobs):
 
 
 def pick_hparams(train, seed_gaz, n_jobs=1):
+    """Choose (c1, c2) from GRID by mean 3-fold CV F1 on train only; returns (f1, c1, c2)."""
     folds = list(kfold(train, 3, SEED))
     jobs = [(tr, va, seed_gaz, c1, c2) for c1, c2 in GRID for tr, va in folds]
     f1 = _map(_grid_fold_f1, jobs, n_jobs)
@@ -227,6 +244,7 @@ def pick_hparams(train, seed_gaz, n_jobs=1):
 
 
 def _cv_fold(job):
+    """One outer CV fold: F1 of gaz_seed, gaz_seed + train-fold lexicon, and the CRF."""
     fold, tr, te, seed_gaz, c1, c2 = job
     g = [s.tags for s in te]
     crf_f = train_crf(tr, seed_gaz, c1, c2)
@@ -239,6 +257,7 @@ def _cv_fold(job):
 
 
 def report_rows(system, train_desc, gold, pred):
+    """Per-type and averaged P/R/F1 rows for ner_scores.csv."""
     rep = classification_report(gold, pred, output_dict=True, zero_division=0)
     rows = []
     for k in LABELS + ["micro avg", "macro avg"]:
@@ -281,7 +300,7 @@ def main():
     silver_ids = {s.meta["sent_id"] for s in allsil}
     seed_gaz = load_gazetteer(d / "gazetteer_seed.tsv")
     dev_gaz = dict(seed_gaz)
-    dev_gaz.update(gazetteer_from_sents(dev))
+    dev_gaz.update(gazetteer_from_sents(dev))      # lexicon from dev only, never from test
     gold = [s.tags for s in test]
 
     rows, preds = [], {}
@@ -299,6 +318,7 @@ def main():
     rows += report_rows("crf_dev", f"silver_dev ({len(dev)} sents) c1={c1} c2={c2}", gold, preds["crf_dev"])
 
     from ner_common import Sentence
+    # weak supervision: unannotated pool sentences labelled by the rule tagger (silver ones excluded)
     weak = [Sentence(s.meta, s.tokens, rule_tag(s.tokens, dev_gaz))
             for s in pool if s.meta["sent_id"] not in silver_ids][: a.weak_n]
     crf_w = train_crf(dev + weak, seed_gaz, c1, c2)
@@ -314,6 +334,7 @@ def main():
         w.writerows(rows)
 
     # 5-fold CV of crf_dev and gaz_seed over all 300 silver sentences
+    # (c1/c2 are the ones picked on dev above, and dev is part of these folds)
     cv_rows = _map(_cv_fold, [(fold, tr, te, seed_gaz, c1, c2)
                               for fold, (tr, te) in enumerate(kfold(allsil, 5, SEED), 1)], a.jobs)
     with open(out / "ner_cv.csv", "w", newline="", encoding="utf-8") as f:

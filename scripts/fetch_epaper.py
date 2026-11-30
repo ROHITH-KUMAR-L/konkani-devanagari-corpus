@@ -1,36 +1,21 @@
 """Download free e-paper issues from epaper.thegoan.net and OCR them to text.
 
-The site (ReadWhere platform) hosts Bhaangarbhuin (Konkani) plus Marathi and
-English papers/magazines. This script:
-  1. discovers every newspaper/magazine title on the site and keeps only those
-     whose language is in --languages (default: Konkani);
-  2. walks each title's archive listing, newest first;
-  3. for each issue that is FREE to download (not archived / not paid / no
-     login), downloads every page as a PDF through the site's own per-page
-     download link. Archived issues are sold by the publisher and are skipped;
-  4. extracts text: uses the PDF text layer if it is real Devanagari Unicode,
-     otherwise renders the page and OCRs it with Tesseract (mar+hin);
-  5. writes one UTF-8/LF text file per page and per issue, plus a metadata CSV.
+Source step for news: site -> page PDFs in data/raw/02_news_and_media/epaper ->
+text in data/interim/02_news_and_media/epaper, plus metadata/epaper_issues.csv.
+Only free issues are fetched; archived (paid) issues are skipped. A page uses its
+PDF text layer if that is real Devanagari Unicode; otherwise it is rendered and
+OCR'd with Tesseract (mar+hin: there is no Konkani model, and Marathi and Hindi
+use the same Devanagari script). Runs are resumable: finished pages are skipped.
 
-Runs are resumable: pages already downloaded/OCR'd are skipped.
-
-Requirements: pip install pymupdf pytesseract pillow requests
-              Tesseract 5 + mar/hin traineddata (tessdata_best), e.g.
-              winget install UB-Mannheim.TesseractOCR
-              and put mar.traineddata, hin.traineddata in ~/tessdata
+Needs: pip install pymupdf pytesseract pillow requests, and Tesseract 5 with
+mar/hin traineddata (tessdata_best) in ~/tessdata.
 
 Usage:
-    # fetch + OCR all free Konkani issues (Bhaangarbhuin)
-    python scripts/fetch_epaper.py fetch
-    # only the 10 newest issues, or a date range
-    python scripts/fetch_epaper.py fetch --max-issues 10
-    python scripts/fetch_epaper.py fetch --since 2026-01-01 --until 2026-06-30
-    # issue PDFs already downloaded by hand (e.g. the 20 in data/raw/02_news_and_media):
-    # match each to its site issue and OCR it locally, so `fetch` won't download it again
-    python scripts/fetch_epaper.py import
-    # OCR any other PDFs (books, textbooks) to plain text
+    python scripts/fetch_epaper.py fetch                      # all free Konkani issues
+    python scripts/fetch_epaper.py fetch --max-issues 10      # or --since 2026-01-01 --until 2026-06-30
+    python scripts/fetch_epaper.py import                     # OCR issue PDFs downloaded by hand, matched to the site
     python scripts/fetch_epaper.py ocr --pdf-dir data/raw/03_education_science \
-        --out data/interim/03_education_science
+        --out data/interim/03_education_science               # OCR any other PDFs
 """
 import argparse
 import csv
@@ -51,10 +36,11 @@ import requests
 from PIL import Image
 
 BASE = "https://epaper.thegoan.net"
-SEED_TITLE = ("BHAANGARBHUIN", "23246")
+SEED_TITLE = ("BHAANGARBHUIN", "23246")     # (slug, title id) of the Konkani daily
 USER_AGENT = ("Mozilla/5.0 (konkani-devanagari-corpus; academic NLP research; "
               "+https://github.com/ROHITH-KUMAR-L/konkani-devanagari-corpus)")
-ISSUE_LINK = re.compile(r"/r/(\d+)")
+ISSUE_LINK = re.compile(r"/r/(\d+)")         # reader link /r/<issue id>
+# 'key': value in the reader page's JS config; value = a quoted string or text up to the next comma
 CONFIG_FIELD = re.compile(r"'(\w+)'\s*:\s*('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|[^,\n]+)")
 META_FIELDS = ["title", "issue_id", "date", "language", "type", "pages",
                "pages_ocr", "pages_text_layer", "tokens", "status", "source_url",
@@ -64,6 +50,7 @@ META_FIELDS = ["title", "issue_id", "date", "language", "type", "pages",
 # ---------------------------------------------------------------- HTTP
 
 class Client:
+    """HTTP session that waits `delay` seconds between requests and retries failures."""
     def __init__(self, delay):
         self.delay = delay
         self.session = requests.Session()
@@ -71,6 +58,7 @@ class Client:
         self._last = 0.0
 
     def get(self, url, **kw):
+        """GET url; returns the response, or None on 403/404 or after 4 failed tries."""
         for attempt in range(4):
             wait = self.delay - (time.time() - self._last)
             if wait > 0:
@@ -134,6 +122,7 @@ def list_issues(client, slug, title_id, max_pages=1000):
 
 
 def page_download_links(client, ptype, issue_id):
+    """{page number: download link} for an issue's free pages; empty if it has none."""
     # the endpoint only accepts the fixed range the site's reader uses
     r = client.get(f"{BASE}/reader/download/pagemeta/get/{ptype}/{issue_id}/1-100")
     if r is None:
@@ -163,6 +152,7 @@ def default_tessdata():
 
 
 def setup_tesseract(args):
+    """Point pytesseract at the tesseract binary and tessdata; exit if a language model is missing."""
     cmd = args.tesseract or shutil.which("tesseract") or r"C:\Program Files\Tesseract-OCR\tesseract.exe"
     if not Path(cmd).exists() and not shutil.which(cmd):
         sys.exit("Tesseract not found. Install it (winget install UB-Mannheim.TesseractOCR) "
@@ -177,6 +167,7 @@ def setup_tesseract(args):
 
 
 def devanagari_ratio(text):
+    """Share of letters in the Devanagari block; returns (ratio, Devanagari letter count)."""
     letters = [c for c in text if c.isalpha()]
     if not letters:
         return 0.0, 0
@@ -185,6 +176,7 @@ def devanagari_ratio(text):
 
 
 def normalise(text):
+    """NFC, LF line ends, single spaces, at most one blank line in a row."""
     text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"[ \t]+", " ", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
@@ -197,8 +189,10 @@ def pdf_page_to_text(pdf_path, args, page_index=0):
 
 
 def page_text(page, args):
+    """(text, method) for one PDF page: its text layer if that is real Devanagari, else Tesseract OCR."""
     layer = page.get_text()
     ratio, deva = devanagari_ratio(layer)
+    # a mostly-Devanagari layer with >= 200 letters is real Unicode text, not a legacy font or a caption
     if not args.force_ocr and ratio >= 0.5 and deva >= 200:
         return normalise(layer), "text_layer"
     pix = page.get_pixmap(dpi=args.dpi, colorspace=fitz.csGRAY)
@@ -216,6 +210,7 @@ def write_text(path, text):
 # ---------------------------------------------------------------- fetch command
 
 def process_issue(client, title, issue_id, cfg, args, pool):
+    """Download one issue's free pages and OCR them; returns its metadata row."""
     ptype = cfg.get("pType", title["type"])
     date = cfg.get("publishDate", "unknown")
     num_pages = int(cfg.get("numPages", "0") or 0)
@@ -249,6 +244,7 @@ def process_issue(client, title, issue_id, cfg, args, pool):
 
 
 def issue_paths(args, title, date, issue_id):
+    """(folder for page texts, issue text file) of one issue."""
     tag = f"{date}_{issue_id}"
     base = Path(args.out) / title["slug"]
     return base / tag, base / f"{tag}.txt"
@@ -298,6 +294,7 @@ def open_meta(path):
 
 
 def cmd_fetch(args):
+    """`fetch`: download and OCR every free issue of the titles in the wanted languages."""
     setup_tesseract(args)
     client = Client(args.delay)
     wanted = {l.lower() for l in args.languages}
@@ -365,6 +362,7 @@ def front_page_thumb(page):
 
 
 def pdf_created(pdf):
+    """Creation date of a PDF as YYYY-MM-DD, or None."""
     with fitz.open(pdf) as doc:
         m = re.match(r"D:(\d{4})(\d{2})(\d{2})", doc.metadata.get("creationDate") or "")
     return f"{m[1]}-{m[2]}-{m[3]}" if m else None
@@ -404,6 +402,7 @@ def cmd_import(args):
         for pdf in pdfs:
             with fitz.open(pdf) as doc:
                 thumb, num_pages = front_page_thumb(doc[0]), len(doc)
+            # match = the site issue whose front-page thumbnail differs least (mean pixel difference)
             scores = sorted((np.abs(thumb - t).mean(), i) for i, (_, t) in candidates.items())
             if not scores or scores[0][0] > args.max_diff:
                 print(f"{pdf.name}: no matching issue on the site, skipped")
@@ -436,6 +435,7 @@ def cmd_import(args):
 # ---------------------------------------------------------------- ocr command
 
 def cmd_ocr(args):
+    """`ocr`: turn every PDF in --pdf-dir into one text file in --out."""
     setup_tesseract(args)
     pattern = "**/*.pdf" if args.recursive else "*.pdf"
     pdfs = sorted(Path(args.pdf_dir).glob(pattern))

@@ -1,5 +1,13 @@
+// The whole demo page in one component file.
+// - TOOLS lists the tools; the side menu, headings and help text all come from it.
+// - Each tool has a short id ("lang", "seg", ...). values[id] is its input, outputs[id] the last
+//   server reply, errors[id] / busy[id] its error and loading state.
+// - Pressing a button calls run(), which POSTs JSON to /api/<endpoint> on app.py;
+//   <Result> then draws the reply for the active tool.
+// - Extras: Translate buttons (Sentences, Corpus search) and an on-screen Konkani keyboard.
 import React, { useEffect, useRef, useState } from "react";
 
+// One entry per tool: menu name, menu group, page title, intro and the "About this tool" note.
 const TOOLS = [
   { name: "Language check", group: "Read the corpus", title: "Is this Konkani?", intro: "Check paragraphs against common Konkani, Marathi and Hindi words, and inspect the evidence behind the result.", detail: "This is a rule-based corpus filter, not a trained language detector. Shared Devanagari letters are not enough to identify a language; short or mixed passages can be uncertain." },
   { name: "Sentences", group: "Read the corpus", title: "Where does a sentence end?", intro: "Split Konkani text into sentences and see each word broken into written syllables.", detail: "The splitter protects abbreviations, initials, decimals and newspaper datelines. Its held-out sentence-boundary F1 is 0.990." },
@@ -11,6 +19,7 @@ const TOOLS = [
   { name: "Names (NER)", group: "Explore the models", title: "Find names in text", intro: "Identify people, places, organisations and dates in a passage.", detail: "This is a gazetteer-and-rules baseline, not a finished named-entity model. Its F1 is about 0.49 on the current evaluation set." }
 ];
 
+// Example text already in each box, so every tool can be tried with one click.
 const INITIAL = {
   lang: "हांव आयज घरा आसां आनी म्हाका बरें दिसता.\nमी आज घरी आहे आणि मला बरे वाटते.\nमैं आज घर पर हूँ और मुझे अच्छा लग रहा है।\nएक दीस नवी दिल्लींत म्हाका एका पायलट इश्टान भोव रंजक माहिती दिली.",
   seg: "तांतूंत डॉ. अंतोनियो कुलासो आनी डॉ. पुंडलिक डी. गायतोंडे हांची संसदेचेर नेमणूक जाली. पावस 3.5 सेंमी पडलो! मडगांव: सरकारी नोकरी सांबाळून सुटयेच्या दिसांनी पर्यटकां मेरेन पावोवपाचें काम तो करता.",
@@ -20,8 +29,11 @@ const INITIAL = {
   ner: "तांतूंत डॉ. अंतोनियो कुलासो आनी डॉ. पुंडलिक डी. गायतोंडे हांची संसदेचेर नेमणूक जाली.\nमडगांवांत 15 ऑगस्ट 2025 दिसा मुख्यमंत्री प्रमोद सावंत हांणी भाशण केलें.\nपणजेंतल्या कला अकादमींत गोंय कोंकणी अकादमीचो कार्यक्रम जालो."
 };
 
+// Menu name -> short id used as the key in values / outputs / errors / busy.
 const toolId = { "Language check": "lang", Sentences: "seg", "Corpus search": "cs", Tokenisers: "tok", Autocomplete: "ac", "Similar words": "sim", Generate: "gen", "Names (NER)": "ner" };
 
+// POST a JSON body to /api/<name> and return the JSON reply; every failure becomes an Error
+// with a message the page can show.
 async function request(name, body) {
   let response;
   try {
@@ -38,6 +50,7 @@ async function request(name, body) {
   return data;
 }
 
+// Devanagari letters plus ZWNJ / ZWJ: the same "letter" set the server uses for whole-word search.
 const DEVA = "\\u0900-\\u097F\\u200C\\u200D";
 const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -57,7 +70,7 @@ export function highlight(text, word) {
   return parts;
 }
 
-// Join B-/I- tags into one labelled span per entity, as the old page did.
+// Join B-/I- tags into one labelled span per entity (B- starts a name, I- continues it).
 export function entitySpans(tokens) {
   const spans = [];
   for (const t of tokens) {
@@ -69,6 +82,8 @@ export function entitySpans(tokens) {
   return spans;
 }
 
+// A labelled text box or textarea. Enter in a one-line box runs the tool (but not while an
+// input method is still composing a character).
 function Field({ label, value, onChange, multiline = false, inputRef, onFocus, onSubmit }) {
   const onKeyDown = !multiline && onSubmit ? e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onSubmit(); } } : undefined;
   const props = { value, onChange: e => onChange(e.target.value), onKeyDown, ref: inputRef, onFocus, className: "deva-input", "aria-label": label, spellCheck: false };
@@ -79,6 +94,7 @@ function TranslationNote({ model }) {
   return model ? <p className="detail">English by {model} (AI4Bharat IndicTrans2, a pretrained model from outside this project; machine translation, may be wrong).</p> : null;
 }
 
+// Draws the server reply for the active tool; one branch per tool id.
 function Result({ id, data, onSelect, translations, translationModel }) {
   if (!data) return null;
   if (id === "lang") return <div className="results" aria-live="polite">{data.paragraphs.map((p, i) => {
@@ -101,6 +117,7 @@ function Result({ id, data, onSelect, translations, translationModel }) {
   if (id === "cs") return <div className="results" aria-live="polite"><p className="search-summary">{data.rank ? `Rank ${data.rank.toLocaleString()} · ${data.count.toLocaleString()} occurrences` : "Not in the frequency list"} · Found in {data.sentences_total.toLocaleString()} of {data.corpus_sentences.toLocaleString()} sentences</p>{data.hits.map((h, i) => <article className="result" key={i}><p className="deva result-text">{highlight(h.text, data.word)}</p><p className="detail">{h.doc}</p>{translations?.[i] && <p className="translation" lang="en">{translations[i]}</p>}</article>)}{translations?.length > 0 && <TranslationNote model={translationModel} />}</div>;
 }
 
+// The landing page: what the corpus is and how it was made.
 function Overview({ go }) {
   return <div className="overview">
     <p className="eyebrow">Konkani in Devanagari · An open research project</p>
@@ -134,6 +151,7 @@ export default function App() {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [keyboardSuggestions, setKeyboardSuggestions] = useState([]);
   const activeInput = useRef(null);
+  // Request counter per tool: a slow older reply must not overwrite a newer one.
   const latestRequest = useRef({});
   const current = TOOLS.find(t => t.name === active);
   const id = toolId[active];
@@ -145,6 +163,7 @@ export default function App() {
     window.scrollTo?.(0, 0);
   }
   function change(key, value) { setValues(v => ({ ...v, [key]: value })); }
+  // Call one API endpoint for tool `key` and store the reply, error and busy flag under that key.
   async function run(key, endpoint, body) {
     const ticket = (latestRequest.current[key] || 0) + 1;
     latestRequest.current[key] = ticket;
@@ -162,6 +181,8 @@ export default function App() {
       if (latestRequest.current[key] === ticket) setBusy(v => ({ ...v, [key]: false }));
     }
   }
+  // Translate the sentences currently shown for Sentences ("seg") or Corpus search ("cs").
+  // The server limits one request to 40 sentences.
   async function translate(key) {
     const nodes = key === "seg" ? outputs.seg?.sentences.map(s => s.text) : outputs.cs?.hits.map(h => h.text);
     if (!nodes?.length) { setErrors(v => ({ ...v, [key]: "Run this tool before translating." })); return; }
@@ -177,11 +198,13 @@ export default function App() {
     } catch (error) { if (latestRequest.current[key] === ticket) setErrors(v => ({ ...v, [key]: error.message })); }
     finally { setBusy(v => ({ ...v, [`${key}-translate`]: false })); }
   }
+  // Autocomplete asks the server 300 ms after the user stops typing, not on every key.
   useEffect(() => {
     if (active !== "Autocomplete") return;
     const timer = setTimeout(() => run("ac", "complete", { text: values.ac }), 300);
     return () => clearTimeout(timer);
   }, [values.ac, active]);
+  // While the keyboard is open, show next-word suggestions for the text left of the cursor.
   useEffect(() => {
     if (!keyboardOpen || !activeInput.current) return;
     const input = activeInput.current;
@@ -190,6 +213,7 @@ export default function App() {
       .catch(() => setKeyboardSuggestions([])), 250);
     return () => clearTimeout(timer);
   }, [values, keyboardOpen, active]);
+  // Type a keyboard key into the focused box at the cursor (or delete one character).
   function insertKey(text, backspace = false, replaceWord = false) {
     const input = activeInput.current;
     if (!input) return;
@@ -205,10 +229,12 @@ export default function App() {
     change(key, next);
     requestAnimationFrame(() => { input.focus(); input.setSelectionRange(from + text.length, from + text.length); });
   }
+  // A Field bound to values[key]; it also remembers which box the keyboard should type into.
   function field(key, label, multiline = false, onSubmit) {
     return <Field label={label} multiline={multiline} onSubmit={onSubmit} value={values[key]} onChange={v => change(key, v)} onFocus={e => { activeInput.current = e.target; }}
       inputRef={el => { if (el) { el.dataset.field = key; if (!activeInput.current || !document.contains(activeInput.current)) activeInput.current = el; } }} />;
   }
+  // The inputs and buttons for the active tool; go.<id> sends that tool's request.
   function controls() {
     const running = busy[id];
     const translating = busy[`${id}-translate`];
@@ -234,12 +260,14 @@ export default function App() {
       case "ner": return <>{field("ner", "Text to analyse", true)}<p className="detail">Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p><button className="primary" disabled={running} onClick={go.ner}>Find names</button></>;
     }
   }
+  // Clicking an autocomplete suggestion replaces the half-typed word and adds a space.
   function pickWord(word) {
     // `change` stores a value, not an updater function, so compute the new text here.
     const v = values.ac;
     change("ac", (/\s$/.test(v) || !v ? v : v.replace(/\S+$/, "")) + word + " ");
     requestAnimationFrame(() => { const input = activeInput.current; if (input?.dataset.field === "ac") { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } });
   }
+  // Page layout: header, side menu, then the Overview or the active tool page, then the keyboard.
   return <div className="app">
     <header className="masthead"><button className="brand" onClick={() => go("Overview")} aria-label="Konkani NLP overview"><span className="monogram" lang="kok">कों</span><span><strong>Konkani NLP</strong><small>Corpus & language tools</small></span></button><span className="local-note">Local demo <span aria-hidden="true">·</span> your text stays on this computer</span></header>
     <div className="layout"><nav className="site-nav" aria-label="Explore the project"><div className="nav-group"><p>Project</p><button className={active === "Overview" ? "selected" : ""} aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}>Overview</button></div>{["Read the corpus", "Explore the models"].map(group => <div className="nav-group" key={group}><p>{group}</p>{TOOLS.filter(t => t.group === group).map(t => <button key={t.name} className={active === t.name ? "selected" : ""} aria-current={active === t.name ? "page" : undefined} onClick={() => go(t.name)}>{t.name}</button>)}</div>)}</nav>

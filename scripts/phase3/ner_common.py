@@ -1,4 +1,10 @@
-"""Shared helpers for the Phase 3 NER scripts: CoNLL I/O, suffix stripping, gazetteer."""
+"""Shared helpers for the Phase 3 NER scripts: CoNLL I/O, suffix stripping, gazetteer.
+
+Not a command-line script. Tags use the BIO scheme: B-X starts an entity of
+type X, I-X continues it, O is outside any entity.
+Key idea: Konkani attaches case markers to names (गोंयांत = "in Goa"), so the
+gazetteer matches a name after stripping one known suffix.
+"""
 from collections import namedtuple
 from functools import lru_cache
 from pathlib import Path
@@ -32,6 +38,7 @@ def strip_suffix(tok, min_stem=2):
 
 
 def read_conll(path):
+    """Read token<TAB>tag CoNLL with '# key = value' metadata into Sentence tuples."""
     sents, meta, toks, tags = [], {}, [], []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.startswith("# "):
@@ -56,6 +63,7 @@ def read_conll(path):
 
 
 def _validate_sentence(tokens, tags, meta):
+    """Raise if tags are unknown or an I-X does not follow B-X/I-X of the same type."""
     if len(tokens) != len(tags):
         raise ValueError(f"token/tag length mismatch in {meta.get('sent_id', '<unknown>')}")
     allowed = {"O"} | {f"{prefix}-{label}" for prefix in ("B", "I") for label in LABELS}
@@ -69,6 +77,7 @@ def _validate_sentence(tokens, tags, meta):
 
 
 def write_conll(path, sents, header=None):
+    """Write sentences as CoNLL; header lines become '# ' comments at the top."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         if header:
@@ -87,6 +96,7 @@ def write_conll(path, sents, header=None):
 def spans(tags):
     """BIO tags -> list of (type, start, end_exclusive)."""
     out, cur = [], None
+    # trailing "O" closes a span that runs to the end; a stray I-X starts a new span
     for i, t in enumerate(tags + ["O"]):
         if t == "O" or t.startswith("B-") or (t.startswith("I-") and (cur is None or cur[0] != t[2:])):
             if cur:

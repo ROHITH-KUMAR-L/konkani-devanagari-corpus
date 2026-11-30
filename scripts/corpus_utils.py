@@ -6,6 +6,8 @@ Every pipeline stage reads and writes a *document tree*:
 
 so each stage is `--in <tree> --out <tree>` and the analysis script can run on
 any iteration (iter0 = raw, iter1 = cleaned, ...).
+
+Usage: imported by the other scripts, e.g. `from corpus_utils import tokenize`.
 """
 import re
 import unicodedata
@@ -19,10 +21,15 @@ CATEGORIES = [
 
 # --------------------------------------------------------------- characters
 
-DEVA_LETTER = r"ऀ-ॣॱ-ॿ"           # letters, signs, nukta, virama (no danda, no digits)
+# Devanagari block U+0900-0963 and U+0971-097F: letters, vowel signs (matras),
+# nukta (dot below a letter) and virama (removes the inherent "a").
+DEVA_LETTER = r"ऀ-ॣॱ-ॿ"           # no danda (। ॥, the full stops), no digits
 DEVA_DIGITS = "०१२३४५६७८९"
-ZW = "‌‍"                                     # ZWNJ, ZWJ (meaningful inside Devanagari words)
+ZW = "‌‍"                                     # ZWNJ, ZWJ: invisible joiners that change how a conjunct is drawn
 
+# A token is one of: a number (digits, with . , : / inside, e.g. 3.5 or 12/08),
+# a Devanagari word, a Latin word, or a word in any other script.
+# Punctuation matches none of these, so it is skipped.
 TOKEN_RE = re.compile(
     rf"(?P<num>[0-9{DEVA_DIGITS}]+(?:[.,:/][0-9{DEVA_DIGITS}]+)*)"
     rf"|(?P<deva>[{DEVA_LETTER}][{DEVA_LETTER}{ZW}]*)"
@@ -44,6 +51,7 @@ def tokenize(text, keep_kind=False):
 
 
 def is_deva_letter(ch):
+    """True for a Devanagari letter or combining mark (matra, virama, nukta, ...)."""
     o = ord(ch)
     return (0x0900 <= o <= 0x0963 or 0x0971 <= o <= 0x097F) and unicodedata.category(ch)[0] in "LM"
 
@@ -59,7 +67,9 @@ def _char_class(ch):
 
 
 def devanagari_ratio(text):
-    """Share of alphabetic characters (letters + combining marks) that are Devanagari."""
+    """Share of alphabetic characters (letters + combining marks) that are Devanagari.
+
+    Returns (ratio, number of Devanagari characters)."""
     letters = deva = 0
     for ch, n in Counter(text).items():          # count each distinct character once (C speed)
         is_letter, is_deva = _char_class(ch)
@@ -75,9 +85,12 @@ def devanagari_ratio(text):
 
 _C = "क-हक़-य़ॸ-ॿ"          # consonants
 _V = "ऄ-औॠॡॲ-ॷ"          # independent vowels
-_MATRA = "ऺऻा-ौॎॏॕ-ॗॢॣ"
-_MOD = "ऀ-ः"                                  # candrabindu, anusvara, visarga
+_MATRA = "ऺऻा-ौॎॏॕ-ॗॢॣ"                  # dependent vowel signs (matras)
+_MOD = "ऀ-ः"                                  # candrabindu, anusvara (nasal dot), visarga
 _NUKTA, _VIRAMA = "़", "्"
+# One akshara is: (consonant + virama)* + consonant, then a virama or matras, then
+# nasal/visarga signs (e.g. क्षे = क ् ष े); or an independent vowel with its signs;
+# or any other single character.
 AKSHARA_RE = re.compile(
     rf"(?:[{_C}]{_NUKTA}?{_VIRAMA}[{ZW}]?)*[{_C}]{_NUKTA}?(?:{_VIRAMA}[{ZW}]?|[{_MATRA}]*)[{_MOD}]*"
     rf"|[{_V}][{_MATRA}]*[{_MOD}]*"
@@ -115,4 +128,5 @@ def write_doc(path, text):
 
 
 def paragraphs(text):
+    """Non-empty lines of a document."""
     return [p for p in text.split("\n") if p.strip()]

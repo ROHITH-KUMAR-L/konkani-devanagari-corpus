@@ -1,17 +1,12 @@
 """Sentence-length and word-length distributions of the processed corpus (PRD FR-L1..L3).
 
-Sentence length is counted in word tokens (corpus_utils.tokenize). Word length
-is measured for Devanagari word tokens (numbers excluded) in
-  - characters: Unicode code points (a matra or virama counts as one), and
-  - aksharas: orthographic syllables (corpus_utils.aksharas),
-both token-weighted (every occurrence) and type-weighted (each distinct word once).
-
-Outputs in --out:
-    length_analysis.txt              summary
-    sentence_length_stats.csv        overall and per category
-    sentence_length_distribution.csv length -> count
-    word_length_distribution.csv     length -> counts for chars/aksharas x token/type
-    plots/{sentence_length,word_length}.png
+Reads data/processed/by_category/*/sentences.tsv (from segment_sentences.py) and
+writes to results/: length_analysis.txt, sentence_length_stats.csv,
+sentence_length_distribution.csv, word_length_distribution.csv and plots/.
+Sentence length is counted in word tokens. Word length (Devanagari words, numbers
+excluded) is counted in characters (code points: a matra or virama counts as one)
+and in aksharas (orthographic syllables), both token-weighted (every occurrence)
+and type-weighted (each distinct word once).
 
 Usage:
     python scripts/length_analysis.py --processed data/processed --out results
@@ -29,6 +24,7 @@ PCTS = [5, 25, 50, 75, 95, 99]
 
 
 def describe(lengths):
+    """Count, mean, std, min, max and percentiles (PCTS) of a list of sentence lengths."""
     a = np.asarray(lengths)
     d = {"sentences": int(a.size), "mean": float(a.mean()), "std": float(a.std()),
          "min": int(a.min()), "max": int(a.max())}
@@ -57,10 +53,10 @@ def main():
                 for t in tokenize(row["sentence"]):
                     if t != NUM:
                         types[t] += 1
-    for t, c in types.items():
+    for t, c in types.items():                       # token-weighted: each word counted c times
         tok_chars[len(t)] += c
         tok_aks[len(aksharas(t))] += c
-    type_chars = Counter(len(t) for t in types)
+    type_chars = Counter(len(t) for t in types)      # type-weighted: each distinct word once
     type_aks = Counter(len(aksharas(t)) for t in types)
 
     sent_len = {c: v for c, v in sent_len.items() if v}
