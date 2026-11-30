@@ -51,3 +51,5 @@ data/eval/ocr_gold/epaper/images/
 # ignored here, the tracked docs/TEAM_README.md is not affected
 /TEAM_README.md
 docs/superpowers
+.impeccable
+.superpowers
