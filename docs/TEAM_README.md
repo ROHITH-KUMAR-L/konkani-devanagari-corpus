@@ -43,17 +43,15 @@ Always report test results on `test.txt`. Tune on `dev.txt` only.
 
 ## 3. Python environments
 
-Two environments are used. `uv` (`pip install uv`) is fastest; plain `python -m venv` + `pip install` works too.
+One environment for everything (Phase 1 pipeline, Phase 2/3, demo). `uv` (`pip install uv`) is fastest; plain `python3.12 -m venv` + `pip install -r requirements.txt` works too.
 
 ```bash
-# Phase 1 (any recent Python)
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-
-# Phase 2/3 and the demo: Python 3.12 (gensim does not build on 3.14)
+# Python 3.12 (gensim does not build on 3.14)
 uv venv -p 3.12 .venv-phase2
-uv pip install -p .venv-phase2 gensim sentencepiece scikit-learn numpy scipy matplotlib sklearn-crfsuite seqeval
-uv pip install -p .venv-phase2 torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install -p .venv-phase2 --index-strategy unsafe-best-match -r requirements.txt   # CPU torch, gensim, NER, translation
 ```
+
+To run the Phase 1 pipeline with it: `PYTHON=.venv-phase2/bin/python bash scripts/run_phase1.sh`.
 
 On Windows replace `.venv-phase2/bin/python` with `.venv-phase2\Scripts\python` in the commands below.
 
@@ -69,7 +67,7 @@ Tabs: Overview, Language check, Sentences, Corpus search, Tokenisers, Autocomple
 
 **English translation (optional).** The "Translate to English" buttons use AI4Bharat's IndicTrans2, an outside pretrained model:
 
-1. `uv pip install -p .venv-phase2 "transformers<4.50" IndicTransToolkit`
+1. `transformers` and `IndicTransToolkit` are already in `requirements.txt`.
 2. Create a Hugging Face account and click **Agree** on https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M (the model is gated).
 3. Create a Read token at https://huggingface.co/settings/tokens and run `.venv-phase2/bin/hf auth login`.
 

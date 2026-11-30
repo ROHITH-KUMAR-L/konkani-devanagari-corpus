@@ -233,7 +233,7 @@ konkani-devanagari-corpus/
 │                              # clean_log.csv, quality_checks.csv, dedup_log.csv, ldcil_sample_metadata.csv, data_dictionary.md
 ├── results/                   # final stats (top level) + iter0/ iter1/ iter2/, plots/, ocr_quality/
 ├── docs/                      # report.md + data_cleaning_log.md (generated), templates/, collection_guidelines.md, references/
-├── requirements.txt
+├── requirements.txt           # all phases + demo (Python 3.12)
 └── README.md
 ```
 
@@ -392,8 +392,8 @@ Data prep for Phase 2 (done at the end of Phase 1): fixed train/dev/test split b
 ## 8. How to run
 
 ```bash
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python3.12 -m venv .venv-phase2 && . .venv-phase2/bin/activate   # Windows: .venv-phase2\Scripts\activate
+pip install -r requirements.txt                   # one env for every phase and the demo
 # OCR needs Tesseract 5 with mar + hin traineddata
 #   Fedora: sudo dnf install tesseract tesseract-langpack-mar tesseract-langpack-hin
 #   Windows: winget install UB-Mannheim.TesseractOCR, traineddata in ~/tessdata
@@ -421,7 +421,7 @@ file data/processed/combined/*.txt                # must say: UTF-8 text (no CRL
 .venv-phase2/bin/python scripts/demo/app.py --warm    # open http://127.0.0.1:8050
 ```
 
-Translation uses AI4Bharat's IndicTrans2 (`ai4bharat/indictrans2-indic-en-dist-200M`), an outside pretrained model: install `transformers<4.50` and `IndicTransToolkit` into `.venv-phase2`, accept the model's terms on Hugging Face and run `.venv-phase2/bin/hf auth login`. Without it, every other tab still works.
+Translation uses AI4Bharat's IndicTrans2 (`ai4bharat/indictrans2-indic-en-dist-200M`), an outside pretrained model: both packages are in `requirements.txt`; accept the model's terms on Hugging Face and run `.venv-phase2/bin/hf auth login`. Without it, every other tab still works.
 
 ---
 
