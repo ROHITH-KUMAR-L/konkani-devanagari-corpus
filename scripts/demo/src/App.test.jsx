@@ -2,7 +2,7 @@
 import React from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import App from "./App";
+import App, { entitySpans, highlight } from "./App";
 
 beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
@@ -61,4 +61,88 @@ test("shows analogy answers without describing a missing word vector", async () 
   fireEvent.click(screen.getByRole("button", { name: "Solve analogy" }));
   await waitFor(() => expect(screen.getByText("धूव")).toBeTruthy());
   expect(screen.queryByText("Vector built from character pieces")).toBeNull();
+});
+
+const json = body => ({ ok: true, status: 200, json: async () => body });
+
+test("picking an autocomplete suggestion replaces the word being typed", async () => {
+  const fetch = vi.fn().mockResolvedValue(json({ suggestions: [{ word: "सरकारान", score: 0.5 }], prefix: "सर", backoff: ["bigram"] }));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Autocomplete" }));
+  const input = screen.getByLabelText("Start typing in Konkani");
+  fireEvent.change(input, { target: { value: "गोंय सर" } });
+  fireEvent.click(await screen.findByRole("button", { name: /सरकारान/ }));
+  expect(input.value).toBe("गोंय सरकारान ");
+});
+
+test("Enter in a single-line field runs the tool", async () => {
+  const fetch = vi.fn().mockResolvedValue(json({ word: "गोंय", rank: 5, count: 9, sentences_total: 1, corpus_sentences: 10, hits: [{ doc: "d1", text: "गोंयांत गोंय आसा" }] }));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Corpus search" }));
+  fireEvent.keyDown(screen.getByLabelText("Word to search"), { key: "Enter" });
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/search", expect.anything()));
+  const mark = await screen.findByText("गोंय", { selector: "mark" });
+  expect(mark.parentElement.textContent).toBe("गोंयांत गोंय आसा");
+});
+
+test("translations show their source model and the button reports progress", async () => {
+  let finish;
+  const fetch = vi.fn((url) => url === "/api/translate"
+    ? new Promise(resolve => { finish = () => resolve(json({ translations: ["It rained."], model: "ai4bharat/x" })); })
+    : Promise.resolve(json({ sentences: [{ text: "पावस पडलो.", tokens: 2, aksharas: [] }] })));
+  vi.stubGlobal("fetch", fetch);
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Sentences" }));
+  fireEvent.click(screen.getByRole("button", { name: "Split" }));
+  await screen.findByText("पावस पडलो.");
+  fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+  const busy = await screen.findByRole("button", { name: "Translating…" });
+  expect(busy.disabled).toBe(true);
+  finish();
+  expect(await screen.findByText("It rained.")).toBeTruthy();
+  expect(screen.getByText(/English by ai4bharat\/x/)).toBeTruthy();
+});
+
+test("a server reply that is not JSON becomes a readable error", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => { throw new SyntaxError("bad"); } }));
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Tokenisers" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tokenise" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/unexpected reply \(HTTP 502\)/);
+});
+
+test("keyboard suggestions complete the partial word instead of appending", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ suggestions: [{ word: "भाशण", score: 1 }], prefix: "भा", backoff: [] })));
+  vi.stubGlobal("requestAnimationFrame", cb => cb());
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Tokenisers" }));
+  const input = screen.getByLabelText("Konkani sentence");
+  fireEvent.change(input, { target: { value: "ताणें भा" } });
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  fireEvent.click(screen.getByRole("button", { name: "Konkani keyboard" }));
+  fireEvent.click(await screen.findByRole("button", { name: "भाशण" }));
+  expect(input.value).toBe("ताणें भाशण ");
+});
+
+test("entity tags are grouped into spans and search matches whole words only", () => {
+  const spans = entitySpans([{ t: "प्रमोद", tag: "B-PER" }, { t: "सावंत", tag: "I-PER" }, { t: "आनी", tag: "O" }, { t: "गोंय", tag: "B-LOC" }]);
+  expect(spans).toEqual([{ type: "PER", words: ["प्रमोद", "सावंत"] }, { type: null, words: ["आनी"] }, { type: "LOC", words: ["गोंय"] }]);
+  expect(highlight("गोंयांत", "गोंय")).toBe("गोंयांत");
+  expect(highlight("a (b) c", "(b)")).toHaveLength(3);
+});
+
+test("an unavailable translator shows the server's explanation", async () => {
+  const message = "English translation is not available on this install (IndicTransToolkit not installed; not supported on Windows)";
+  vi.stubGlobal("fetch", vi.fn(url => Promise.resolve(url === "/api/translate"
+    ? { ok: false, status: 503, json: async () => ({ error: message }) }
+    : json({ sentences: [{ text: "पावस पडलो.", tokens: 2, aksharas: [] }] }))));
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Sentences" }));
+  fireEvent.click(screen.getByRole("button", { name: "Split" }));
+  await screen.findByText("पावस पडलो.");
+  fireEvent.click(screen.getByRole("button", { name: "Translate to English" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
 });

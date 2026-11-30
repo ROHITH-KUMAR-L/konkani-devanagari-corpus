@@ -23,20 +23,63 @@ const INITIAL = {
 const toolId = { "Language check": "lang", Sentences: "seg", "Corpus search": "cs", Tokenisers: "tok", Autocomplete: "ac", "Similar words": "sim", Generate: "gen", "Names (NER)": "ner" };
 
 async function request(name, body) {
-  const response = await fetch(`/api/${name}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
-  });
-  const data = await response.json();
-  if (!response.ok || data.error) throw new Error(data.error || `Request failed (${response.status})`);
+  let response;
+  try {
+    response = await fetch(`/api/${name}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+  } catch {
+    throw new Error("Cannot reach the demo server. Is scripts/demo/app.py still running?");
+  }
+  let data;
+  try { data = await response.json(); }
+  catch { throw new Error(`The server sent an unexpected reply (HTTP ${response.status}).`); }
+  if (!response.ok || data?.error) throw new Error(data?.error || `Request failed (HTTP ${response.status})`);
   return data;
 }
 
-function Field({ label, value, onChange, multiline = false, inputRef, onFocus }) {
-  const props = { value, onChange: e => onChange(e.target.value), ref: inputRef, onFocus, className: "deva-input", "aria-label": label, spellCheck: false };
+const DEVA = "\\u0900-\\u097F\\u200C\\u200D";
+const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Mark whole-word occurrences of `word` the way the server matched them (no Devanagari letter on either side).
+export function highlight(text, word) {
+  if (!word) return text;
+  const re = new RegExp(`(?<![${DEVA}])${escapeRegExp(word)}(?![${DEVA}])`, "g");
+  const parts = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(<mark key={m.index}>{m[0]}</mark>);
+    last = m.index + m[0].length;
+  }
+  if (!parts.length) return text;
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+// Join B-/I- tags into one labelled span per entity, as the old page did.
+export function entitySpans(tokens) {
+  const spans = [];
+  for (const t of tokens) {
+    const type = t.tag.replace(/^[BI]-/, "");
+    const prev = spans[spans.length - 1];
+    if (t.tag.startsWith("I-") && prev && prev.type === type) prev.words.push(t.t);
+    else spans.push({ type: t.tag === "O" ? null : type, words: [t.t] });
+  }
+  return spans;
+}
+
+function Field({ label, value, onChange, multiline = false, inputRef, onFocus, onSubmit }) {
+  const onKeyDown = !multiline && onSubmit ? e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); onSubmit(); } } : undefined;
+  const props = { value, onChange: e => onChange(e.target.value), onKeyDown, ref: inputRef, onFocus, className: "deva-input", "aria-label": label, spellCheck: false };
   return <label className="field"><span>{label}</span>{multiline ? <textarea rows={5} {...props} /> : <input type="text" {...props} />}</label>;
 }
 
-function Result({ id, data, onSelect, translations }) {
+function TranslationNote({ model }) {
+  return model ? <p className="detail">English by {model} (AI4Bharat IndicTrans2, a pretrained model from outside this project; machine translation, may be wrong).</p> : null;
+}
+
+function Result({ id, data, onSelect, translations, translationModel }) {
   if (!data) return null;
   if (id === "lang") return <div className="results" aria-live="polite">{data.paragraphs.map((p, i) => {
     const verdict = !p.kept ? "Non-Konkani" : p.konkani ? "Konkani" : "Uncertain";
@@ -48,14 +91,14 @@ function Result({ id, data, onSelect, translations }) {
     </article>;
   })}</div>;
   if (id === "seg") return <div className="results" aria-live="polite">{data.sentences.map((s, i) =>
-    <article className="result" key={i}><p className="detail">Sentence {i + 1} · {s.tokens} words</p><p className="deva result-text">{s.text}</p><div className="pieces">{s.aksharas.map((w, j) => <span className="piece" key={j}>{w.a.join(" · ")}</span>)}</div>{translations?.[i] && <p className="translation">{translations[i]}</p>}</article>)}</div>;
+    <article className="result" key={i}><p className="detail">Sentence {i + 1} · {s.tokens} words</p><p className="deva result-text">{s.text}</p><div className="pieces">{s.aksharas.map((w, j) => <span className="piece" key={j}>{w.a.join(" · ")}</span>)}</div>{translations?.[i] && <p className="translation" lang="en">{translations[i]}</p>}</article>)}{translations?.length > 0 && <TranslationNote model={translationModel} />}</div>;
   if (id === "tok") return <div className="results" aria-live="polite">{data.rows.map((r, i) =>
     <article className="result" key={i}><div className="result-head"><strong>{r.name}</strong><span>{r.fertility} pieces per word</span></div><div className="pieces deva">{r.pieces.map((p, j) => <span className="piece" key={j}>{p}</span>)}</div></article>)}</div>;
   if (id === "ac") return <div className="results" aria-live="polite"><p className="detail">Using: {data.backoff.join(" → ")} {data.prefix && `· Completing ${data.prefix}`}</p><div className="suggestions">{data.suggestions.map((s, i) => <button type="button" key={i} onClick={() => onSelect(s.word)} className="suggestion deva">{s.word}<small>{s.score}</small></button>)}</div></div>;
   if (id === "sim") return <div className="results" aria-live="polite"><p className="detail">{data.analogy ? "Analogy suggestions" : data.known ? "Word found in vocabulary" : "Vector built from character pieces"}</p><div className="word-list">{(data.neighbours || data.analogy || []).map((n, i) => <div key={i}><span className="deva">{n.word}</span><span>{n.sim}</span></div>)}</div></div>;
   if (id === "gen") return <div className="results" aria-live="polite">{data.continuations.map((c, i) => <article className="result deva" key={i}><b>{data.prompt}</b> {c}</article>)}<p className="detail">Model: {data.checkpoint}. &lt;NUM&gt; stands for any number.</p></div>;
-  if (id === "ner") return <div className="results" aria-live="polite">{data.sentences.map((sentence, i) => <article className="result deva" key={i}>{sentence.map((t, j) => <span className={t.tag === "O" ? "" : "entity"} key={j}>{t.t}{t.tag !== "O" && <sup>{t.tag.replace(/^[BI]-/, "")}</sup>}{" "}</span>)}</article>)}<p className="detail">Gazetteer entries: {data.gazetteer_entries}{data.note && <> · {data.note}</>}</p></div>;
-  if (id === "cs") return <div className="results" aria-live="polite"><p className="search-summary">{data.rank ? `Rank ${data.rank.toLocaleString()} · ${data.count.toLocaleString()} occurrences` : "Not in the frequency list"} · Found in {data.sentences_total.toLocaleString()} of {data.corpus_sentences.toLocaleString()} sentences</p>{data.hits.map((h, i) => <article className="result" key={i}><p className="deva result-text">{h.text}</p><p className="detail">{h.doc}</p>{translations?.[i] && <p className="translation">{translations[i]}</p>}</article>)}</div>;
+  if (id === "ner") return <div className="results" aria-live="polite">{data.sentences.map((sentence, i) => <article className="result deva" key={i}>{entitySpans(sentence).map((span, j) => span.type ? <React.Fragment key={j}><span className="entity">{span.words.join(" ")}<sup>{span.type}</sup></span>{" "}</React.Fragment> : <React.Fragment key={j}>{span.words[0]} </React.Fragment>)}</article>)}<p className="detail">Gazetteer entries: {data.gazetteer_entries}{data.note && <> · {data.note}</>}</p></div>;
+  if (id === "cs") return <div className="results" aria-live="polite"><p className="search-summary">{data.rank ? `Rank ${data.rank.toLocaleString()} · ${data.count.toLocaleString()} occurrences` : "Not in the frequency list"} · Found in {data.sentences_total.toLocaleString()} of {data.corpus_sentences.toLocaleString()} sentences</p>{data.hits.map((h, i) => <article className="result" key={i}><p className="deva result-text">{highlight(h.text, data.word)}</p><p className="detail">{h.doc}</p>{translations?.[i] && <p className="translation" lang="en">{translations[i]}</p>}</article>)}{translations?.length > 0 && <TranslationNote model={translationModel} />}</div>;
 }
 
 function Overview({ go }) {
@@ -87,6 +130,7 @@ export default function App() {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState({});
   const [translations, setTranslations] = useState({});
+  const [translationModel, setTranslationModel] = useState("");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [keyboardSuggestions, setKeyboardSuggestions] = useState([]);
   const activeInput = useRef(null);
@@ -121,11 +165,16 @@ export default function App() {
   async function translate(key) {
     const nodes = key === "seg" ? outputs.seg?.sentences.map(s => s.text) : outputs.cs?.hits.map(h => h.text);
     if (!nodes?.length) { setErrors(v => ({ ...v, [key]: "Run this tool before translating." })); return; }
+    const ticket = latestRequest.current[key];          // a new run replaces the sentences being translated
     setBusy(v => ({ ...v, [`${key}-translate`]: true }));
+    setErrors(v => ({ ...v, [key]: "" }));
     try {
       const result = await request("translate", { sentences: nodes.slice(0, 40) });
-      setTranslations(v => ({ ...v, [key]: result.translations }));
-    } catch (error) { setErrors(v => ({ ...v, [key]: error.message })); }
+      if (latestRequest.current[key] === ticket) {
+        setTranslations(v => ({ ...v, [key]: result.translations }));
+        setTranslationModel(result.model || "");
+      }
+    } catch (error) { if (latestRequest.current[key] === ticket) setErrors(v => ({ ...v, [key]: error.message })); }
     finally { setBusy(v => ({ ...v, [`${key}-translate`]: false })); }
   }
   useEffect(() => {
@@ -141,45 +190,65 @@ export default function App() {
       .catch(() => setKeyboardSuggestions([])), 250);
     return () => clearTimeout(timer);
   }, [values, keyboardOpen, active]);
-  function insertKey(text, backspace = false) {
+  function insertKey(text, backspace = false, replaceWord = false) {
     const input = activeInput.current;
     if (!input) return;
     const key = input.dataset.field;
     const start = input.selectionStart ?? input.value.length;
     const end = input.selectionEnd ?? start;
-    const from = backspace && start === end ? Math.max(0, start - 1) : start;
+    let from = backspace && start === end ? Math.max(0, start - 1) : start;
+    if (replaceWord) {                                // a suggestion completes the word being typed
+      const partial = input.value.slice(0, start).match(/\S+$/);
+      if (partial) from = start - partial[0].length;
+    }
     const next = input.value.slice(0, from) + text + input.value.slice(end);
     change(key, next);
     requestAnimationFrame(() => { input.focus(); input.setSelectionRange(from + text.length, from + text.length); });
   }
-  function field(key, label, multiline = false) {
-    return <Field label={label} multiline={multiline} value={values[key]} onChange={v => change(key, v)} onFocus={e => { activeInput.current = e.target; }}
+  function field(key, label, multiline = false, onSubmit) {
+    return <Field label={label} multiline={multiline} onSubmit={onSubmit} value={values[key]} onChange={v => change(key, v)} onFocus={e => { activeInput.current = e.target; }}
       inputRef={el => { if (el) { el.dataset.field = key; if (!activeInput.current || !document.contains(activeInput.current)) activeInput.current = el; } }} />;
   }
   function controls() {
+    const running = busy[id];
+    const translating = busy[`${id}-translate`];
+    const go = {
+      lang: () => run(id, "langid", { text: values.lang }),
+      seg: () => run(id, "segment", { text: values.seg }),
+      cs: () => run(id, "search", { word: values.cs }),
+      tok: () => run(id, "tokenize", { text: values.tok }),
+      sim: () => run(id, "similar", { word: values.sim }),
+      ana: () => run(id, "similar", { word: "", a: values.a, b: values.b, c: values.c }),
+      gen: () => run(id, "generate", { prompt: values.gen, temperature: values.temperature }),
+      ner: () => run(id, "ner", { text: values.ner })
+    };
+    const translateButton = <button className="secondary" disabled={translating || running} onClick={() => translate(id)}>{translating ? "Translating…" : "Translate to English"}</button>;
     switch (id) {
-      case "lang": return <>{field("lang", "Text to check, one paragraph per line", true)}<button className="primary" onClick={() => run(id, "langid", { text: values.lang })}>Check</button></>;
-      case "seg": return <>{field("seg", "Text to split", true)}<div className="actions"><button className="primary" onClick={() => run(id, "segment", { text: values.seg })}>Split</button><button className="secondary" onClick={() => translate(id)}>Translate to English</button></div></>;
-      case "cs": return <>{field("cs", "Word to search")}<div className="actions"><button className="primary" onClick={() => run(id, "search", { word: values.cs })}>Search</button><button className="secondary" onClick={() => translate(id)}>Translate to English</button></div></>;
-      case "tok": return <>{field("tok", "Konkani sentence")}<button className="primary" onClick={() => run(id, "tokenize", { text: values.tok })}>Tokenise</button></>;
+      case "lang": return <>{field("lang", "Text to check, one paragraph per line", true)}<button className="primary" disabled={running} onClick={go.lang}>Check</button></>;
+      case "seg": return <>{field("seg", "Text to split", true)}<div className="actions"><button className="primary" disabled={running} onClick={go.seg}>Split</button>{translateButton}</div></>;
+      case "cs": return <>{field("cs", "Word to search", false, go.cs)}<div className="actions"><button className="primary" disabled={running} onClick={go.cs}>Search</button>{translateButton}</div></>;
+      case "tok": return <>{field("tok", "Konkani sentence", false, go.tok)}<button className="primary" disabled={running} onClick={go.tok}>Tokenise</button></>;
       case "ac": return <>{field("ac", "Start typing in Konkani")}</>;
-      case "sim": return <>{field("sim", "Find neighbours of")}<button className="primary" onClick={() => run(id, "similar", { word: values.sim })}>Find neighbours</button><div className="analogy"><p className="detail">Or try an analogy: A is to B as C is to…</p>{field("a", "A")}{field("b", "B")}{field("c", "C")}<button className="secondary" onClick={() => run(id, "similar", { word: "", a: values.a, b: values.b, c: values.c })}>Solve analogy</button></div></>;
-      case "gen": return <>{field("gen", "Opening words")}<div className="actions"><label className="slider">Temperature <input type="range" min=".3" max="1.5" step=".1" value={values.temperature} onChange={e => change("temperature", e.target.value)} /><output>{values.temperature}</output></label><button className="primary" onClick={() => run(id, "generate", { prompt: values.gen, temperature: values.temperature })}>Generate 3</button></div></>;
-      case "ner": return <>{field("ner", "Text to analyse", true)}<p className="detail">Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p><button className="primary" onClick={() => run(id, "ner", { text: values.ner })}>Find names</button></>;
+      case "sim": return <>{field("sim", "Find neighbours of", false, go.sim)}<button className="primary" disabled={running} onClick={go.sim}>Find neighbours</button><div className="analogy"><p className="detail">Or try an analogy: A is to B as C is to…</p>{field("a", "A", false, go.ana)}{field("b", "B", false, go.ana)}{field("c", "C", false, go.ana)}<button className="secondary" disabled={running} onClick={go.ana}>Solve analogy</button></div></>;
+      case "gen": return <>{field("gen", "Opening words", false, go.gen)}<div className="actions"><label className="slider">Temperature <input type="range" min=".3" max="1.5" step=".1" value={values.temperature} onChange={e => change("temperature", e.target.value)} /><output>{values.temperature}</output></label><button className="primary" disabled={running} onClick={go.gen}>Generate 3</button></div></>;
+      case "ner": return <>{field("ner", "Text to analyse", true)}<p className="detail">Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p><button className="primary" disabled={running} onClick={go.ner}>Find names</button></>;
     }
   }
   function pickWord(word) {
-    change("ac", v => (/\s$/.test(v) ? v : v.replace(/\S+$/, "")) + word + " ");
+    // `change` stores a value, not an updater function, so compute the new text here.
+    const v = values.ac;
+    change("ac", (/\s$/.test(v) || !v ? v : v.replace(/\S+$/, "")) + word + " ");
+    requestAnimationFrame(() => { const input = activeInput.current; if (input?.dataset.field === "ac") { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } });
   }
   return <div className="app">
     <header className="masthead"><button className="brand" onClick={() => go("Overview")} aria-label="Konkani NLP overview"><span className="monogram" lang="kok">कों</span><span><strong>Konkani NLP</strong><small>Corpus & language tools</small></span></button><span className="local-note">Local demo <span aria-hidden="true">·</span> your text stays on this computer</span></header>
     <div className="layout"><nav className="site-nav" aria-label="Explore the project"><div className="nav-group"><p>Project</p><button className={active === "Overview" ? "selected" : ""} aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}>Overview</button></div>{["Read the corpus", "Explore the models"].map(group => <div className="nav-group" key={group}><p>{group}</p>{TOOLS.filter(t => t.group === group).map(t => <button key={t.name} className={active === t.name ? "selected" : ""} aria-current={active === t.name ? "page" : undefined} onClick={() => go(t.name)}>{t.name}</button>)}</div>)}</nav>
       <main id="main">{active === "Overview" ? <Overview go={go} /> : <div className="tool-page" key={active}>
         <p className="eyebrow">{current.group}</p><h1>{current.title}</h1><p className="standfirst">{current.intro}</p>
-        <div className="tool-layout"><div className="tool-work"><div className="workspace">{controls()}</div>{busy[id] && <p role="status" className="detail">Working… the first run may load a model.</p>}{errors[id] && <p role="alert" className="error">{errors[id]}</p>}<Result id={id} data={outputs[id]} translations={translations[id]} onSelect={pickWord} /></div><aside className="tool-note"><h2>About this tool</h2><p>{current.detail}</p>{id === "lang" && <p>“Konkani” means this paragraph passed the corpus filter with Konkani markers. “Uncertain” means it passed without language markers. A passed result is not proof that every word is Konkani.</p>}</aside></div>
+        <div className="tool-layout"><div className="tool-work"><div className="workspace">{controls()}</div>{busy[id] && <p role="status" className="detail">Working… the first run may load a model.</p>}{errors[id] && <p role="alert" className="error">{errors[id]}</p>}<Result id={id} data={outputs[id]} translations={translations[id]} translationModel={translationModel} onSelect={pickWord} /></div><aside className="tool-note"><h2>About this tool</h2><p>{current.detail}</p>{id === "lang" && <p>“Konkani” means this paragraph passed the corpus filter with Konkani markers. “Uncertain” means it passed without language markers. A passed result is not proof that every word is Konkani.</p>}</aside></div>
       </div>}</main></div>
     {current && <button className="keyboard-toggle" aria-expanded={keyboardOpen} aria-controls="keyboard" onClick={() => setKeyboardOpen(!keyboardOpen)}>{keyboardOpen ? "Close keyboard" : "Konkani keyboard"}</button>}
-    {current && keyboardOpen && <div className="keyboard" id="keyboard" aria-label="Konkani on-screen keyboard"><div className="keyboard-suggestions">{keyboardSuggestions.map((s, i) => <button type="button" key={i} onClick={() => insertKey(s.word + " ")} className="deva">{s.word}</button>)}</div>{[
+    {current && keyboardOpen && <div className="keyboard" id="keyboard" role="group" aria-label="Konkani on-screen keyboard" onMouseDown={e => { if (e.target.closest("button")) e.preventDefault(); }}><div className="keyboard-suggestions">{keyboardSuggestions.map((s, i) => <button type="button" key={i} onClick={() => insertKey(s.word + " ", false, true)} className="deva">{s.word}</button>)}</div>{[
       ["Vowels", "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ ॲ ऑ"],
       ["Vowel signs", "ा ि ी ु ू ृ े ै ो ौ ॅ ॉ ं ँ ः ् ़"],
       ["Consonants", "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल ळ व श ष स ह क्ष ज्ञ त्र श्र ऱ्"],

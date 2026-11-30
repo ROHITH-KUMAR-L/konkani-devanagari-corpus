@@ -22,6 +22,9 @@ Usage:
     .venv-phase2/bin/python scripts/demo/app.py --port 8060
 """
 import argparse
+import bisect
+import inspect
+import ipaddress
 import json
 import logging
 import mimetypes
@@ -29,6 +32,7 @@ import re
 import sys
 import threading
 import time
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,18 +54,62 @@ from corpus_utils import NUM, aksharas, devanagari_ratio, tokenize  # noqa: E402
 
 MODELS = ROOT / "data/models"
 DIST = Path(__file__).with_name("dist")
-_lock = threading.Lock()
+MAX_BODY = 1 << 20                  # bytes per API request; the demo inputs are a few lines of text
+log = logging.getLogger("konkani_demo")
+_lock = threading.Lock()            # guards _locks only
+_locks = {}                         # one build lock per resource, so a slow model does not block the others
 _cache = {}
+_failed = {}                        # resources that cannot load (missing file or package): not retried per request
+
+
+class NotInVocab(ValueError):
+    """A word the embedding model cannot represent (HTTP 422)."""
 
 
 def cached(name, build):
-    """Build each heavy resource once, under a lock, and report how long it took."""
-    with _lock:
-        if name not in _cache:
-            t = time.time()
-            _cache[name] = build()
-            print(f"loaded {name} in {time.time() - t:.1f}s", flush=True)
+    """Build each heavy resource once and report how long it took.
+
+    Concurrent first requests for the same resource wait for one build instead of loading it twice;
+    requests for other resources are not blocked. A missing file or package is remembered, so every
+    later request fails fast with the same message instead of retrying a slow load.
+    """
+    if name in _cache:
         return _cache[name]
+    with _lock:
+        lock = _locks.setdefault(name, threading.Lock())
+    with lock:
+        if name in _cache:
+            return _cache[name]
+        if name in _failed:
+            raise _failed[name]
+        t = time.time()
+        try:
+            value = build()
+        except (FileNotFoundError, ImportError) as e:
+            _failed[name] = e
+            raise
+        _cache[name] = value
+        print(f"loaded {name} in {time.time() - t:.1f}s", flush=True)
+        return value
+
+
+class LRU:
+    """Small thread-safe memo for deterministic results (search hits, translations)."""
+
+    def __init__(self, size):
+        self.size, self.data, self.lock = size, OrderedDict(), threading.Lock()
+
+    def get(self, key, build):
+        with self.lock:
+            if key in self.data:
+                self.data.move_to_end(key)
+                return self.data[key]
+        value = build()
+        with self.lock:
+            self.data[key] = value
+            if len(self.data) > self.size:
+                self.data.popitem(last=False)
+        return value
 
 
 def require_text(value, name):
@@ -233,13 +281,16 @@ def api_similar(word, a="", b="", c=""):
         raise ValueError("provide a word or all three analogy terms")
     kv = _kv()
     out = {}
-    if word:
-        known = word in kv.key_to_index
-        out["neighbours"] = [dict(word=w, sim=round(s, 3)) for w, s in kv.most_similar(word, topn=12)]
-        out["known"] = known
-    if a and b and c:
-        res = kv.most_similar(positive=[b, c], negative=[a], topn=5)
-        out["analogy"] = [dict(word=w, sim=round(s, 3)) for w, s in res]
+    try:
+        if word:
+            known = word in kv.key_to_index
+            out["neighbours"] = [dict(word=w, sim=round(s, 3)) for w, s in kv.most_similar(word, topn=12)]
+            out["known"] = known
+        if a and b and c:
+            res = kv.most_similar(positive=[b, c], negative=[a], topn=5)
+            out["analogy"] = [dict(word=w, sim=round(s, 3)) for w, s in res]
+    except KeyError as e:          # gensim: no vector and no character n-gram for the word
+        raise NotInVocab(f"not in the model's vocabulary: {e}") from None
     return out
 
 
@@ -278,32 +329,54 @@ class Generator:
         nl.load_checkpoint(self.model, ckpt, model_name="lstm", vocab_size=V)
         self.model.eval()
         self.ckpt = str(ckpt.relative_to(ROOT))
+        self.lock = threading.Lock()
+
+    def step(self, ids, state):
+        """Hidden state after feeding `ids` (B x T) to the LSTM, carrying `state` forward.
+
+        Same computation as nl.forward on the whole prefix (dropout is off in eval mode), but each new
+        unit costs one LSTM step instead of re-reading the prompt and everything generated so far.
+        """
+        h, state = self.model.rnn(self.model.emb(ids), state)
+        return h[:, -1], state
 
     def generate(self, prompt, n=3, temperature=0.8, top_k=40, max_units=40):
         torch, nl = self.torch, self.nl
         prompt_ids = self.sp.encode(" ".join(tokenize(prompt)), out_type=int) if prompt.strip() else []
         gen = torch.Generator().manual_seed(int(time.time()))
-        outs = []
-        with torch.no_grad():
-            for _ in range(n):
-                seq = [nl.BOS] + prompt_ids
-                for _ in range(max_units):
-                    h = nl.forward(self.model, torch.tensor([seq]))[0, -1:]
-                    logits = self.model.out.full_logprob(h)[0] / temperature
-                    logits[nl.UNK] = -float("inf")
-                    v, i = torch.topk(logits, top_k)
-                    nxt = int(i[torch.multinomial(torch.softmax(v, -1), 1, generator=gen)])
-                    if nxt == nl.EOS:
-                        break
-                    seq.append(nxt)
-                outs.append(self.sp.decode(seq[1 + len(prompt_ids):]))
-        return outs
+        new = [[] for _ in range(n)]
+        with self.lock, torch.no_grad():
+            h, (hx, cx) = self.step(torch.tensor([[nl.BOS] + prompt_ids]), None)   # the prompt is read once
+            # The n continuations are sampled side by side as one batch: one output-layer call per step
+            # instead of n. Each row is still an independent top-k sample from the same distribution.
+            h, state = h.expand(n, -1), (hx.expand(-1, n, -1).contiguous(), cx.expand(-1, n, -1).contiguous())
+            alive = list(range(n))
+            for _ in range(max_units):
+                logits = self.model.out.full_logprob(h) / temperature
+                logits[:, nl.UNK] = -float("inf")
+                v, i = torch.topk(logits, top_k)
+                pick = torch.multinomial(torch.softmax(v, -1), 1, generator=gen)
+                nxt = i.gather(1, pick)[:, 0].tolist()
+                keep = [r for r, u in enumerate(nxt) if u != nl.EOS]
+                for r in keep:
+                    new[alive[r]].append(nxt[r])
+                if not keep:
+                    break
+                alive = [alive[r] for r in keep]
+                rows = torch.tensor(keep)
+                state = (state[0][:, rows], state[1][:, rows])
+                h, state = self.step(torch.tensor([[nxt[r]] for r in keep]), state)
+        return [self.sp.decode(units) for units in new]
 
 
 def api_generate(prompt, temperature=0.8):
     prompt = require_text(prompt, "prompt")
+    try:
+        t = float(temperature)
+    except (TypeError, ValueError):
+        raise ValueError("temperature must be a number") from None
+    t = 0.8 if t != t else max(0.3, min(1.5, t))       # NaN falls back to the default
     g = cached("lstm", Generator)
-    t = max(0.3, min(1.5, float(temperature)))
     return {"prompt": " ".join(tokenize(prompt)), "continuations": g.generate(prompt, temperature=t),
             "checkpoint": g.ckpt}
 
@@ -350,13 +423,55 @@ def _corpus():
         for line in f:
             rank, typ, n, rel, cum = line.rstrip("\n").split(",")[:5]
             freq[typ] = (int(rank), int(n), float(cum))
-    sents = []
+    docs, texts, names = [], [], {}
     with open(ROOT / "data/processed/combined/sentences.tsv", encoding="utf-8") as f:
         next(f)
         for line in f:
             doc, _, _, s = line.rstrip("\n").split("\t", 3)
-            sents.append((doc, s))
-    return freq, sents
+            docs.append(names.setdefault(doc, doc))         # one string object per document id
+            texts.append(s)
+    # All sentences in one string, one per line, so a search is a C-level substring scan instead of
+    # a Python loop over a million sentences. starts[i] is the offset of sentence i in the blob.
+    starts = [0] * len(texts)
+    pos = 0
+    for i, s in enumerate(texts):
+        starts[i] = pos
+        pos += len(s) + 1
+    return SimpleNamespace(freq=freq, docs=docs, blob="\n".join(texts), starts=starts)
+
+
+DEVA = "ऀ-ॿ‌‍"                   # Devanagari block plus ZWNJ / ZWJ: letters that continue a word
+_deva_char = re.compile(f"[{DEVA}]")
+_search_cache = LRU(256)
+MAX_SEARCH_LIMIT = 200
+
+
+def find_sentences(corpus, word, limit):
+    """(number of sentences containing `word` as a whole word, the first `limit` of them as indices).
+
+    A match is `word` not preceded or followed by a Devanagari letter, as in
+    re.search(r"(?<![DEVA])word(?![DEVA])", sentence). Overlapping occurrences are tried, and after a
+    hit the scan skips to the next sentence, so each sentence is counted once.
+    """
+    if "\n" in word:                          # sentences never contain a newline
+        return 0, []
+    blob, starts, n = corpus.blob, corpus.starts, len(word)
+    find, letter = blob.find, _deva_char.match    # str.find is a fast C substring search
+    total, hits, pos = 0, [], 0
+    while True:
+        p = find(word, pos)
+        if p < 0:
+            return total, hits
+        if (p and letter(blob, p - 1)) or letter(blob, p + n):
+            pos = p + 1                       # inside a longer word: try the next (overlapping) start
+            continue
+        i = bisect.bisect_right(starts, p) - 1
+        total += 1
+        if len(hits) < limit:
+            hits.append(i)
+        if i + 1 >= len(starts):
+            return total, hits
+        pos = starts[i + 1]
 
 
 def api_search(word, limit=25):
@@ -366,17 +481,15 @@ def api_search(word, limit=25):
         raise ValueError("search word must not be empty")
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError("search result limit must be positive")
-    freq, sents = cached("corpus", _corpus)
-    pat = re.compile(r"(?<![ऀ-ॿ‌‍])" + re.escape(word) + r"(?![ऀ-ॿ‌‍])")
-    hits, total = [], 0
-    for doc, s in sents:
-        if word in s and pat.search(s):
-            total += 1
-            if len(hits) < limit:
-                hits.append(dict(doc=doc, text=s))
-    rank, n, cum = freq.get(word, (None, 0, None))
+    limit = min(limit, MAX_SEARCH_LIMIT)
+    corpus = cached("corpus", _corpus)
+    total, idx = _search_cache.get((word, limit), lambda: find_sentences(corpus, word, limit))
+    blob, starts = corpus.blob, corpus.starts
+    hits = [dict(doc=corpus.docs[i], text=blob[starts[i]:(starts[i + 1] - 1 if i + 1 < len(starts) else None)])
+            for i in idx]
+    rank, n, cum = corpus.freq.get(word, (None, 0, None))
     return {"word": word, "rank": rank, "count": n, "sentences_total": total, "hits": hits,
-            "corpus_sentences": len(sents)}
+            "corpus_sentences": len(starts)}
 
 
 # ------------------------------------------------------------------ translation (outside model)
@@ -387,11 +500,19 @@ MT_MODEL = "ai4bharat/indictrans2-indic-en-dist-200M"
 class Translator:
     def __init__(self):
         import torch
-        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         try:
-            from IndicTransToolkit.processor import IndicProcessor
+            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         except ImportError:
-            from IndicTransToolkit import IndicProcessor
+            raise ImportError("English translation is not available on this install "
+                              "(transformers not installed; pip install 'transformers<4.50')") from None
+        try:
+            try:
+                from IndicTransToolkit.processor import IndicProcessor
+            except ImportError:
+                from IndicTransToolkit import IndicProcessor
+        except ImportError:
+            raise ImportError("English translation is not available on this install "
+                              "(IndicTransToolkit not installed; not supported on Windows)") from None
         self.torch = torch
         try:
             self.tok = AutoTokenizer.from_pretrained(MT_MODEL, trust_remote_code=True)
@@ -403,27 +524,39 @@ class Translator:
                     "then run `.venv-phase2/bin/hf auth login` and restart the demo") from None
             raise
         self.ip = IndicProcessor(inference=True)
+        # The Rust tokenizer and the IndicProcessor keep per-call state ("Already borrowed" errors under
+        # concurrent use), and two beam searches at once only compete for the same CPU cores.
+        self.lock = threading.Lock()
 
     def translate(self, sents):
-        batch = self.ip.preprocess_batch(sents, src_lang="gom_Deva", tgt_lang="eng_Latn")
-        inp = self.tok(batch, truncation=True, padding="longest", return_tensors="pt")
-        with self.torch.no_grad():
-            out = self.model.generate(**inp, num_beams=4, max_length=256, use_cache=True)
-        dec = self.tok.batch_decode(out, skip_special_tokens=True, clean_up_tokenization_spaces=True)
-        return self.ip.postprocess_batch(dec, lang="eng_Latn")
+        with self.lock:
+            batch = self.ip.preprocess_batch(sents, src_lang="gom_Deva", tgt_lang="eng_Latn")
+            inp = self.tok(batch, truncation=True, padding="longest", return_tensors="pt")
+            with self.torch.no_grad():
+                out = self.model.generate(**inp, num_beams=4, max_length=256, use_cache=True)
+            dec = self.tok.batch_decode(out, skip_special_tokens=True, clean_up_tokenization_spaces=True)
+            return self.ip.postprocess_batch(dec, lang="eng_Latn")
+
+
+_translation_cache = LRU(128)
 
 
 def api_translate(sentences):
     if not isinstance(sentences, list) or not all(isinstance(s, str) for s in sentences):
         raise ValueError("sentences must be a list of strings")
-    sents = [s.strip() for s in sentences if s.strip()][:40]      # keep one request to a few seconds
+    # Positions are kept: the page matches translations to its sentences by index, so a blank
+    # sentence gets "" instead of shifting every later translation up by one.
+    sentences = sentences[:40]                                     # keep one request to a few seconds
+    sents = [s.strip() for s in sentences if s.strip()]
     if not sents:
-        return {"translations": []}
+        return {"translations": [""] * len(sentences), "model": MT_MODEL}
     mt = cached("translator", Translator)
     out = []
     for i in range(0, len(sents), 8):
-        out += mt.translate(sents[i:i + 8])
-    return {"translations": out, "model": MT_MODEL}
+        chunk = tuple(sents[i:i + 8])          # same batches as before, so results are unchanged
+        out += _translation_cache.get(chunk, lambda: list(mt.translate(list(chunk))))
+    it = iter(out)
+    return {"translations": [next(it) if s.strip() else "" for s in sentences], "model": MT_MODEL}
 
 
 # ------------------------------------------------------------------ server
@@ -433,60 +566,115 @@ API = {"langid": api_langid, "segment": api_segment, "tokenize": api_tokenize, "
        "translate": api_translate}
 
 
+JSON_TYPE = "application/json; charset=utf-8"
+
+
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, code, body, ctype):
+    server_version = "KonkaniDemo"
+    sys_version = ""
+
+    def _send(self, code, body, ctype, cache="no-store"):
         data = body.encode("utf-8") if isinstance(body, str) else body
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", cache)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass                                    # the browser closed the tab or gave up
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj, ensure_ascii=False), JSON_TYPE)
 
     def do_GET(self):
         route = unquote(urlsplit(self.path).path)
-        if route in ("/", "/index.html"):
-            path = DIST / "index.html"
-        elif route.startswith("/assets/"):
-            path = (DIST / route.lstrip("/")).resolve()
-            if not path.is_relative_to((DIST / "assets").resolve()):
-                return self._send(404, "not found", "text/plain")
-        else:
-            return self._send(404, "not found", "text/plain")
-        if not path.is_file():
-            message = "Demo not built. Run: cd scripts/demo && npm install && npm run build" if route in ("/", "/index.html") else "not found"
-            return self._send(503 if route in ("/", "/index.html") else 404, message, "text/plain")
+        index = route in ("/", "/index.html")
+        try:
+            if index:
+                path = DIST / "index.html"
+            elif route.startswith("/assets/"):
+                path = (DIST / route.lstrip("/")).resolve()
+                if not path.is_relative_to((DIST / "assets").resolve()):
+                    return self._send(404, "not found", "text/plain; charset=utf-8")
+            else:
+                return self._send(404, "not found", "text/plain; charset=utf-8")
+            if not path.is_file():
+                if index:
+                    return self._send(503, "Demo not built. Run: cd scripts/demo && npm install && npm run build",
+                                      "text/plain; charset=utf-8")
+                return self._send(404, "not found", "text/plain; charset=utf-8")
+            data = path.read_bytes()
+        except (OSError, ValueError):               # e.g. a NUL byte or an over-long name in the URL
+            return self._send(404, "not found", "text/plain; charset=utf-8")
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        self._send(200, path.read_bytes(), ctype + ("; charset=utf-8" if ctype.startswith(("text/", "application/javascript")) else ""))
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
+            ctype += "; charset=utf-8"
+        # Vite puts a content hash in every asset name, so assets never change under the same URL.
+        self._send(200, data, ctype, "no-cache" if index else "public, max-age=31536000, immutable")
+
+    do_HEAD = do_GET
 
     def do_POST(self):
-        name = self.path.removeprefix("/api/")
+        t = time.perf_counter()
+        name = urlsplit(self.path).path.removeprefix("/api/")
+        code = self._post(name)
+        log.info("POST /api/%s %d %.0f ms", name, code, (time.perf_counter() - t) * 1000)
+
+    def _post(self, name):
         fn = API.get(name)
         if not fn:
-            return self._send(404, json.dumps({"error": f"unknown endpoint {name}"}), "application/json")
+            self._json(404, {"error": f"unknown endpoint {name}"})
+            return 404
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            if length < 0:
-                raise ValueError("invalid Content-Length")
-            args = json.loads(self.rfile.read(length) or b"{}")
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.close_connection = True
+            self._json(400, {"error": "invalid Content-Length"})
+            return 400
+        if length > MAX_BODY:
+            self.close_connection = True            # the unread body must not be parsed as a next request
+            self._json(413, {"error": f"request body over {MAX_BODY} bytes"})
+            return 413
+        body = self.rfile.read(length)
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if length and ctype != "application/json":
+            # A plain HTML form or a text/plain fetch from another website cannot send this header
+            # without a CORS preflight, which this server never answers.
+            self._json(415, {"error": "send the request body as application/json"})
+            return 415
+        try:
+            args = json.loads(body or b"{}")
             if not isinstance(args, dict):
                 raise ValueError("request body must be a JSON object")
+            inspect.signature(fn).bind(**args)  # unknown or missing fields are the caller's mistake
+        except (UnicodeDecodeError, ValueError, TypeError) as e:
+            self._json(400, {"error": str(e)})
+            return 400
+        try:
             res = fn(**args)
-            self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
-        except FileNotFoundError as e:
-            self._send(503, json.dumps({"error": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
-        except KeyError as e:
-            self._send(422, json.dumps({"error": f"not in the model's vocabulary: {e}"}, ensure_ascii=False),
-                       "application/json; charset=utf-8")
-        except (json.JSONDecodeError, TypeError, ValueError) as e:
-            self._send(400, json.dumps({"error": str(e)}, ensure_ascii=False),
-                       "application/json; charset=utf-8")
+        except (FileNotFoundError, ImportError) as e:
+            code, msg = 503, str(e)                 # a model or optional package is not installed
+        except NotInVocab as e:
+            code, msg = 422, str(e)
+        except ValueError as e:
+            code, msg = 400, str(e)
         except Exception:
-            logging.exception("Demo API endpoint %s failed", name)
-            self._send(500, json.dumps({"error": "internal server error"}, ensure_ascii=False),
-                       "application/json; charset=utf-8")
+            log.exception("demo API endpoint %s failed", name)
+            code, msg = 500, "internal server error (details in the server log)"
+        else:
+            self._json(200, res)
+            return 200
+        self._json(code, {"error": msg})
+        return code
 
     def log_message(self, fmt, *args):
-        pass
+        log.debug("%s " + fmt, self.address_string(), *args)
 
 
 def main():
@@ -494,7 +682,17 @@ def main():
     ap.add_argument("--port", type=int, default=8050)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--warm", action="store_true", help="load every model at start instead of on first use")
+    ap.add_argument("--verbose", action="store_true", help="log every request with its time")
     args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
+                        format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        public = not ipaddress.ip_address(args.host).is_loopback
+    except ValueError:
+        public = args.host != "localhost"
+    if public:
+        log.warning("listening on %s: anyone who can reach this address can use the demo "
+                    "(there is no login)", args.host)
     if args.warm:
         api_tokenize("घर"), api_ner("गोंय"), _kv(), cached("trigram", Trigram), cached("corpus", _corpus)
         try:
@@ -506,11 +704,14 @@ def main():
         except (FileNotFoundError, ImportError) as e:
             print(f"Translation unavailable: {e}", flush=True)
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    srv.daemon_threads = True
     print(f"Konkani NLP demo on http://{args.host}:{args.port}  (Ctrl+C to stop)", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        srv.server_close()
 
 
 if __name__ == "__main__":
