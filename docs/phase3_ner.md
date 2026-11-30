@@ -67,8 +67,8 @@ Entity-level scores from seqeval, conlleval-style exact span and type match.
 |---|---|---:|---:|---:|
 | `gaz_seed`: seed gazetteer + DATE/honorific rules | none | 0.786 | 0.361 | **0.494** |
 | `gaz_seed_dev`: + every entity string in silver_dev | dev lexicon | 0.791 | 0.372 | **0.506** |
-| `crf_dev`: CRF, c1=0.05 c2=0.01 (3-fold CV on dev) | 151 silver sentences | 0.742 | 0.268 | 0.394 |
-| `crf_dev_weak`: CRF on dev + 1,500 pool sentences labelled by `gaz_seed_dev` | weak supervision | 0.786 | 0.361 | 0.494 |
+| `crf_dev`: CRF, c1=0.05 c2=0.01 (3-fold CV on dev) | 151 silver sentences | 0.706 | 0.262 | 0.383 |
+| `crf_dev_weak`: CRF on dev + 1,500 pool sentences labelled by `gaz_seed_dev` | weak supervision | 0.793 | 0.355 | 0.491 |
 
 Per type (F1). Full P/R/support is in `results/phase3/ner_scores.csv`.
 
@@ -76,10 +76,10 @@ Per type (F1). Full P/R/support is in `results/phase3/ner_scores.csv`.
 |---|---:|---:|---:|---:|---:|
 | gaz_seed | 0.16 | 0.65 | 0.50 | 0.52 | 0.78 |
 | gaz_seed_dev | 0.16 | 0.64 | 0.50 | 0.61 | 0.82 |
-| crf_dev | 0.06 | 0.65 | 0.14 | 0.61 | 0.32 |
-| crf_dev_weak | 0.14 | 0.64 | 0.50 | 0.61 | 0.72 |
+| crf_dev | 0.09 | 0.65 | 0.07 | 0.59 | 0.24 |
+| crf_dev_weak | 0.14 | 0.64 | 0.50 | 0.61 | 0.71 |
 
-5-fold cross-validation over all 300 silver sentences (`ner_cv.csv`): micro F1 is 0.500 for the seed gazetteer, 0.496 for the gazetteer plus training-fold lexicon, and 0.482 for the CRF. Across folds the F1 ranges from 0.36 to 0.62, so with this little data the differences between systems are within noise.
+5-fold cross-validation over all 300 silver sentences (`ner_cv.csv`): micro F1 is 0.500 for the seed gazetteer, 0.496 for the gazetteer plus training-fold lexicon, and 0.476 for the CRF. Across folds the F1 ranges from 0.36 to 0.62, so with this little data the differences between systems are within noise.
 
 ### Observations
 - **PER is the main gap.** Recall is under 10% for every system. Konkani person names are open-class and do not repeat across 150 sentences, so a lexicon cannot cover them. The honorific (`डॉ`, `प्रा` ...) and `हांणी/हांचे` trigger rules catch only a few names, and the trigger rule also fires on non-names (`धर्म वेवसाय हांचे`). Names in lists (cricket line-ups, cast lists) and epic characters are missed entirely.

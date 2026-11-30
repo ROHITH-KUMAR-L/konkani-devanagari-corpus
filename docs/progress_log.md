@@ -90,7 +90,7 @@ Held-out segmentation F1 0.990. The previous run (289 issues) gave 6.06M tokens.
 - Guidelines: [docs/ner_guidelines.md](ner_guidelines.md) (PER, LOC, ORG, MISC, DATE; BIO; Konkani case suffixes, honorifics, transliterated names).
 - `data/eval/ner/pool.conll`: 3,000-sentence stratified pool (seed 2026). Do not regenerate it once annotation starts.
 - Silver annotation of 300 sentences (AI first pass, **team must verify**): `data/eval/ner/silver_{all,dev,test}.conll`, 350 entities.
-- Baselines (`scripts/phase3/ner_baselines.py`): gazetteer + rules F1 0.494, CRF F1 0.394 on the silver test half. PER recall is very low. Write-up: [docs/phase3_ner.md](phase3_ner.md).
+- Baselines (`scripts/phase3/ner_baselines.py`): gazetteer + rules F1 0.494, CRF F1 0.383 on the silver test half (rerun 2026-11-30 with the two-token context features). PER recall is very low. Write-up: [docs/phase3_ner.md](phase3_ner.md).
 
 ---
 
