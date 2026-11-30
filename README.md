@@ -418,8 +418,12 @@ file data/processed/combined/*.txt                # must say: UTF-8 text (no CRL
 **Live demo.** After Phase 2 and 3 have been run (models in `data/models/`), a local web app shows the work interactively: language check, sentence splitter, tokenisers, autocomplete, similar words, LSTM text generation, NER, corpus search, an on-screen Konkani keyboard and English translation of sentences.
 
 ```bash
+# Build the React interface after changing scripts/demo/src/ (Node.js required).
+cd scripts/demo && npm ci && npm run build && cd ../..
 .venv-phase2/bin/python scripts/demo/app.py --warm    # open http://127.0.0.1:8050
 ```
+
+The checked-in `scripts/demo/dist/` also lets the Python server run without Node.js. For frontend development, start the Python server and run `cd scripts/demo && npm run dev` in another terminal; Vite's `/api` proxy points to port 8050.
 
 Translation uses AI4Bharat's IndicTrans2 (`ai4bharat/indictrans2-indic-en-dist-200M`), an outside pretrained model: install `transformers<4.50` and `IndicTransToolkit` into `.venv-phase2`, accept the model's terms on Hugging Face and run `.venv-phase2/bin/hf auth login`. Without it, every other tab still works.
 

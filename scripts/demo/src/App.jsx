@@ -1,0 +1,188 @@
+import React, { useEffect, useRef, useState } from "react";
+
+const TOOLS = [
+  { name: "Language check", group: "Read the corpus", title: "Is this Konkani?", intro: "Check paragraphs against common Konkani, Marathi and Hindi words, and inspect the evidence behind the result.", detail: "This is a rule-based corpus filter, not a trained language detector. Shared Devanagari letters are not enough to identify a language; short or mixed passages can be uncertain." },
+  { name: "Sentences", group: "Read the corpus", title: "Where does a sentence end?", intro: "Split Konkani text into sentences and see each word broken into written syllables.", detail: "The splitter protects abbreviations, initials, decimals and newspaper datelines. Its held-out sentence-boundary F1 is 0.990." },
+  { name: "Corpus search", group: "Read the corpus", title: "Find a word in the corpus", intro: "Search the collected text for a word and read it in its original sentence.", detail: "Results include frequency, rank and source document. The source label identifies the newspaper issue, book or web article." },
+  { name: "Tokenisers", group: "Explore the models", title: "How a model reads a word", intro: "Compare whole words with the BPE and Unigram pieces learned from Konkani text.", detail: "The ▁ character marks a word boundary. Pieces per word shows how much each tokeniser splits your input." },
+  { name: "Autocomplete", group: "Explore the models", title: "What word comes next?", intro: "Type a Konkani phrase and see next-word suggestions from a trigram model.", detail: "The model counts three-word sequences in the training corpus, then falls back to shorter contexts when needed." },
+  { name: "Similar words", group: "Explore the models", title: "Words in context", intro: "Find neighbouring words and try an analogy using vectors learned from the corpus.", detail: "FastText builds word vectors from character pieces, so it can also work with unseen word forms." },
+  { name: "Generate", group: "Explore the models", title: "Continue a sentence", intro: "Start a Konkani sentence and let the small LSTM model continue it.", detail: "Trained largely on newspapers, this research model may be repetitive or inaccurate. Lower temperature gives more predictable results." },
+  { name: "Names (NER)", group: "Explore the models", title: "Find names in text", intro: "Identify people, places, organisations and dates in a passage.", detail: "This is a gazetteer-and-rules baseline, not a finished named-entity model. Its F1 is about 0.49 on the current evaluation set." }
+];
+
+const INITIAL = {
+  lang: "हांव आयज घरा आसां आनी म्हाका बरें दिसता.\nमी आज घरी आहे आणि मला बरे वाटते.\nमैं आज घर पर हूँ और मुझे अच्छा लग रहा है।\nएक दीस नवी दिल्लींत म्हाका एका पायलट इश्टान भोव रंजक माहिती दिली.",
+  seg: "तांतूंत डॉ. अंतोनियो कुलासो आनी डॉ. पुंडलिक डी. गायतोंडे हांची संसदेचेर नेमणूक जाली. पावस 3.5 सेंमी पडलो! मडगांव: सरकारी नोकरी सांबाळून सुटयेच्या दिसांनी पर्यटकां मेरेन पावोवपाचें काम तो करता.",
+  cs: "मोगाचो", tok: "घरांतल्यान भायर सरतना ताणें आवयबापायक उलो मारलो",
+  ac: "गोंय सरकारान ", sim: "आवय", a: "भाव", b: "भयण", c: "पूत",
+  gen: "पणजी: राज्य सरकारान", temperature: "0.8",
+  ner: "तांतूंत डॉ. अंतोनियो कुलासो आनी डॉ. पुंडलिक डी. गायतोंडे हांची संसदेचेर नेमणूक जाली.\nमडगांवांत 15 ऑगस्ट 2025 दिसा मुख्यमंत्री प्रमोद सावंत हांणी भाशण केलें.\nपणजेंतल्या कला अकादमींत गोंय कोंकणी अकादमीचो कार्यक्रम जालो."
+};
+
+const toolId = { "Language check": "lang", Sentences: "seg", "Corpus search": "cs", Tokenisers: "tok", Autocomplete: "ac", "Similar words": "sim", Generate: "gen", "Names (NER)": "ner" };
+
+async function request(name, body) {
+  const response = await fetch(`/api/${name}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok || data.error) throw new Error(data.error || `Request failed (${response.status})`);
+  return data;
+}
+
+function Field({ label, value, onChange, multiline = false, inputRef, onFocus }) {
+  const props = { value, onChange: e => onChange(e.target.value), ref: inputRef, onFocus, className: "deva-input", "aria-label": label, spellCheck: false };
+  return <label className="field"><span>{label}</span>{multiline ? <textarea rows={5} {...props} /> : <input type="text" {...props} />}</label>;
+}
+
+function Result({ id, data, onSelect, translations }) {
+  if (!data) return null;
+  if (id === "lang") return <div className="results" aria-live="polite">{data.paragraphs.map((p, i) => {
+    const verdict = !p.kept ? "Non-Konkani" : p.konkani ? "Konkani" : "Uncertain";
+    return <article className="result" key={i}>
+      <div className="result-head"><strong className={`verdict ${p.kept && p.konkani ? "positive" : p.kept ? "uncertain" : "negative"}`}>{verdict}</strong><span>{p.kept ? p.konkani ? "Passed the corpus filter" : "Passed the filter without language evidence" : `Rejected by the corpus filter (${p.label})`}</span></div>
+      <p className="deva result-text">{p.text}</p>
+      <p className="detail">{p.konkani ? `Konkani markers: ${p.konkani}` : "No language markers found"} · Marathi markers: {p.marathi} · Hindi markers: {p.hindi} · Devanagari: {p.deva}% · {p.invalid} malformed words</p>
+    </article>;
+  })}</div>;
+  if (id === "seg") return <div className="results" aria-live="polite">{data.sentences.map((s, i) =>
+    <article className="result" key={i}><p className="detail">Sentence {i + 1} · {s.tokens} words</p><p className="deva result-text">{s.text}</p><div className="pieces">{s.aksharas.map((w, j) => <span className="piece" key={j}>{w.a.join(" · ")}</span>)}</div>{translations?.[i] && <p className="translation">{translations[i]}</p>}</article>)}</div>;
+  if (id === "tok") return <div className="results" aria-live="polite">{data.rows.map((r, i) =>
+    <article className="result" key={i}><div className="result-head"><strong>{r.name}</strong><span>{r.fertility} pieces per word</span></div><div className="pieces deva">{r.pieces.map((p, j) => <span className="piece" key={j}>{p}</span>)}</div></article>)}</div>;
+  if (id === "ac") return <div className="results" aria-live="polite"><p className="detail">Using: {data.backoff.join(" → ")} {data.prefix && `· Completing ${data.prefix}`}</p><div className="suggestions">{data.suggestions.map((s, i) => <button type="button" key={i} onClick={() => onSelect(s.word)} className="suggestion deva">{s.word}<small>{s.score}</small></button>)}</div></div>;
+  if (id === "sim") return <div className="results" aria-live="polite"><p className="detail">{data.analogy ? "Analogy suggestions" : data.known ? "Word found in vocabulary" : "Vector built from character pieces"}</p><div className="word-list">{(data.neighbours || data.analogy || []).map((n, i) => <div key={i}><span className="deva">{n.word}</span><span>{n.sim}</span></div>)}</div></div>;
+  if (id === "gen") return <div className="results" aria-live="polite">{data.continuations.map((c, i) => <article className="result deva" key={i}><b>{data.prompt}</b> {c}</article>)}<p className="detail">Model: {data.checkpoint}. &lt;NUM&gt; stands for any number.</p></div>;
+  if (id === "ner") return <div className="results" aria-live="polite">{data.sentences.map((sentence, i) => <article className="result deva" key={i}>{sentence.map((t, j) => <span className={t.tag === "O" ? "" : "entity"} key={j}>{t.t}{t.tag !== "O" && <sup>{t.tag.replace(/^[BI]-/, "")}</sup>}{" "}</span>)}</article>)}<p className="detail">Gazetteer entries: {data.gazetteer_entries}</p></div>;
+  if (id === "cs") return <div className="results" aria-live="polite"><p className="search-summary">{data.rank ? `Rank ${data.rank.toLocaleString()} · ${data.count.toLocaleString()} occurrences` : "Not in the frequency list"} · Found in {data.sentences_total.toLocaleString()} of {data.corpus_sentences.toLocaleString()} sentences</p>{data.hits.map((h, i) => <article className="result" key={i}><p className="deva result-text">{h.text}</p><p className="detail">{h.doc}</p>{translations?.[i] && <p className="translation">{translations[i]}</p>}</article>)}</div>;
+}
+
+function Overview({ go }) {
+  return <div className="overview">
+    <p className="eyebrow">Konkani in Devanagari · An open research project</p>
+    <h1>A living record of Konkani</h1>
+    <p className="standfirst">A corpus built from Goan newspapers, books, educational text and the web. Explore the language as it is written, then try the tools trained on it.</p>
+    <div className="corpus-figures" aria-label="Corpus at a glance">
+      <div><strong>10.51 million words</strong><span>after cleaning</span></div>
+      <div><strong>1.11 million sentences</strong><span>ready to search</span></div>
+      <div><strong>613 documents</strong><span>across five domains</span></div>
+    </div>
+    <div className="story">
+      <section><p className="chapter">01 / Collection</p><h2>From pages to text</h2><p>Much of the source material was never available as searchable Konkani text. The collection includes 573 issues of <i>भांगरभूंय</i>, literature, a textbook and Konkani Wikipedia. Newspaper pages and books were read with OCR before they could be cleaned or counted.</p></section>
+      <section><p className="chapter">02 / Careful cleaning</p><h2>Keeping the language in focus</h2><p>Duplicate passages, OCR noise and text in other languages were removed in several passes. The final collection is split by document for training and evaluation, so the same source does not appear on both sides of a test.</p></section>
+      <section><p className="chapter">03 / What comes next</p><h2>Tools you can try</h2><p>Search the corpus, split sentences and examine language checks. Then compare tokenisers, word neighbours, autocomplete, text generation and a baseline name finder. These are working research demos with their limitations shown alongside them.</p><button className="text-link" onClick={() => go("Corpus search")}>Start with corpus search <span aria-hidden="true">→</span></button></section>
+    </div>
+    <p className="credit">English translation, where available, uses AI4Bharat IndicTrans2, a pretrained model outside this project. Machine translations may be wrong.</p>
+  </div>;
+}
+
+export default function App() {
+  const [active, setActive] = useState(() => {
+    try { const saved = localStorage.getItem("demo-tool"); return TOOLS.some(t => t.name === saved) ? saved : "Overview"; }
+    catch { return "Overview"; }
+  });
+  const [values, setValues] = useState(INITIAL);
+  const [outputs, setOutputs] = useState({});
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState({});
+  const [translations, setTranslations] = useState({});
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [keyboardSuggestions, setKeyboardSuggestions] = useState([]);
+  const activeInput = useRef(null);
+  const latestRequest = useRef({});
+  const current = TOOLS.find(t => t.name === active);
+  const id = toolId[active];
+
+  function go(name) {
+    setActive(name);
+    setKeyboardOpen(false);
+    try { localStorage.setItem("demo-tool", name); } catch {}
+    window.scrollTo?.(0, 0);
+  }
+  function change(key, value) { setValues(v => ({ ...v, [key]: value })); }
+  async function run(key, endpoint, body) {
+    const ticket = (latestRequest.current[key] || 0) + 1;
+    latestRequest.current[key] = ticket;
+    setBusy(v => ({ ...v, [key]: true }));
+    setErrors(v => ({ ...v, [key]: "" }));
+    try {
+      const result = await request(endpoint, body);
+      if (latestRequest.current[key] === ticket) {
+        setOutputs(v => ({ ...v, [key]: result }));
+        setTranslations(v => ({ ...v, [key]: [] }));
+      }
+    } catch (error) {
+      if (latestRequest.current[key] === ticket) setErrors(v => ({ ...v, [key]: error.message }));
+    } finally {
+      if (latestRequest.current[key] === ticket) setBusy(v => ({ ...v, [key]: false }));
+    }
+  }
+  async function translate(key) {
+    const nodes = key === "seg" ? outputs.seg?.sentences.map(s => s.text) : outputs.cs?.hits.map(h => h.text);
+    if (!nodes?.length) { setErrors(v => ({ ...v, [key]: "Run this tool before translating." })); return; }
+    setBusy(v => ({ ...v, [`${key}-translate`]: true }));
+    try {
+      const result = await request("translate", { sentences: nodes.slice(0, 40) });
+      setTranslations(v => ({ ...v, [key]: result.translations }));
+    } catch (error) { setErrors(v => ({ ...v, [key]: error.message })); }
+    finally { setBusy(v => ({ ...v, [`${key}-translate`]: false })); }
+  }
+  useEffect(() => {
+    if (active !== "Autocomplete") return;
+    const timer = setTimeout(() => run("ac", "complete", { text: values.ac }), 300);
+    return () => clearTimeout(timer);
+  }, [values.ac, active]);
+  useEffect(() => {
+    if (!keyboardOpen || !activeInput.current) return;
+    const input = activeInput.current;
+    const timer = setTimeout(() => request("complete", { text: input.value.slice(0, input.selectionStart ?? input.value.length) })
+      .then(r => setKeyboardSuggestions(r.suggestions.slice(0, 8).filter(s => s.word !== "<NUM>")))
+      .catch(() => setKeyboardSuggestions([])), 250);
+    return () => clearTimeout(timer);
+  }, [values, keyboardOpen, active]);
+  function insertKey(text, backspace = false) {
+    const input = activeInput.current;
+    if (!input) return;
+    const key = input.dataset.field;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const from = backspace && start === end ? Math.max(0, start - 1) : start;
+    const next = input.value.slice(0, from) + text + input.value.slice(end);
+    change(key, next);
+    requestAnimationFrame(() => { input.focus(); input.setSelectionRange(from + text.length, from + text.length); });
+  }
+  function field(key, label, multiline = false) {
+    return <Field label={label} multiline={multiline} value={values[key]} onChange={v => change(key, v)} onFocus={e => { activeInput.current = e.target; }}
+      inputRef={el => { if (el) { el.dataset.field = key; if (!activeInput.current || !document.contains(activeInput.current)) activeInput.current = el; } }} />;
+  }
+  function controls() {
+    switch (id) {
+      case "lang": return <>{field("lang", "Text to check, one paragraph per line", true)}<button className="primary" onClick={() => run(id, "langid", { text: values.lang })}>Check</button></>;
+      case "seg": return <>{field("seg", "Text to split", true)}<div className="actions"><button className="primary" onClick={() => run(id, "segment", { text: values.seg })}>Split</button><button className="secondary" onClick={() => translate(id)}>Translate to English</button></div></>;
+      case "cs": return <>{field("cs", "Word to search")}<div className="actions"><button className="primary" onClick={() => run(id, "search", { word: values.cs })}>Search</button><button className="secondary" onClick={() => translate(id)}>Translate to English</button></div></>;
+      case "tok": return <>{field("tok", "Konkani sentence")}<button className="primary" onClick={() => run(id, "tokenize", { text: values.tok })}>Tokenise</button></>;
+      case "ac": return <>{field("ac", "Start typing in Konkani")}</>;
+      case "sim": return <>{field("sim", "Find neighbours of")}<button className="primary" onClick={() => run(id, "similar", { word: values.sim })}>Find neighbours</button><div className="analogy"><p className="detail">Or try an analogy: A is to B as C is to…</p>{field("a", "A")}{field("b", "B")}{field("c", "C")}<button className="secondary" onClick={() => run(id, "similar", { word: "", a: values.a, b: values.b, c: values.c })}>Solve analogy</button></div></>;
+      case "gen": return <>{field("gen", "Opening words")}<div className="actions"><label className="slider">Temperature <input type="range" min=".3" max="1.5" step=".1" value={values.temperature} onChange={e => change("temperature", e.target.value)} /><output>{values.temperature}</output></label><button className="primary" onClick={() => run(id, "generate", { prompt: values.gen, temperature: values.temperature })}>Generate 3</button></div></>;
+      case "ner": return <>{field("ner", "Text to analyse", true)}<p className="detail">Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p><button className="primary" onClick={() => run(id, "ner", { text: values.ner })}>Find names</button></>;
+    }
+  }
+  function pickWord(word) {
+    change("ac", v => (/\s$/.test(v) ? v : v.replace(/\S+$/, "")) + word + " ");
+  }
+  return <div className="app">
+    <header className="masthead"><button className="brand" onClick={() => go("Overview")} aria-label="Konkani NLP overview"><span className="monogram" lang="kok">कों</span><span><strong>Konkani NLP</strong><small>Corpus & language tools</small></span></button><span className="local-note">Local demo <span aria-hidden="true">·</span> your text stays on this computer</span></header>
+    <div className="layout"><nav className="site-nav" aria-label="Explore the project"><div className="nav-group"><p>Project</p><button className={active === "Overview" ? "selected" : ""} aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}>Overview</button></div>{["Read the corpus", "Explore the models"].map(group => <div className="nav-group" key={group}><p>{group}</p>{TOOLS.filter(t => t.group === group).map(t => <button key={t.name} className={active === t.name ? "selected" : ""} aria-current={active === t.name ? "page" : undefined} onClick={() => go(t.name)}>{t.name}</button>)}</div>)}</nav>
+      <main id="main">{active === "Overview" ? <Overview go={go} /> : <div className="tool-page" key={active}>
+        <p className="eyebrow">{current.group}</p><h1>{current.title}</h1><p className="standfirst">{current.intro}</p>
+        <div className="tool-layout"><div className="tool-work"><div className="workspace">{controls()}</div>{busy[id] && <p role="status" className="detail">Working… the first run may load a model.</p>}{errors[id] && <p role="alert" className="error">{errors[id]}</p>}<Result id={id} data={outputs[id]} translations={translations[id]} onSelect={pickWord} /></div><aside className="tool-note"><h2>About this tool</h2><p>{current.detail}</p>{id === "lang" && <p>“Konkani” means this paragraph passed the corpus filter with Konkani markers. “Uncertain” means it passed without language markers. A passed result is not proof that every word is Konkani.</p>}</aside></div>
+      </div>}</main></div>
+    {current && <button className="keyboard-toggle" aria-expanded={keyboardOpen} aria-controls="keyboard" onClick={() => setKeyboardOpen(!keyboardOpen)}>{keyboardOpen ? "Close keyboard" : "Konkani keyboard"}</button>}
+    {current && keyboardOpen && <div className="keyboard" id="keyboard" aria-label="Konkani on-screen keyboard"><div className="keyboard-suggestions">{keyboardSuggestions.map((s, i) => <button type="button" key={i} onClick={() => insertKey(s.word + " ")} className="deva">{s.word}</button>)}</div>{[
+      ["Vowels", "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ ॲ ऑ"],
+      ["Vowel signs", "ा ि ी ु ू ृ े ै ो ौ ॅ ॉ ं ँ ः ् ़"],
+      ["Consonants", "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल ळ व श ष स ह क्ष ज्ञ त्र श्र ऱ्"],
+      ["Numbers and punctuation", "० १ २ ३ ४ ५ ६ ७ ८ ९ । ॥ , . ? ! : “ ”"]
+    ].map(([label, chars]) => <div className="key-row" key={label}><span>{label}</span><div>{chars.split(" ").map((c, i) => <button type="button" className="deva" key={i} onClick={() => insertKey(c)}>{/^[ािीुूृेैोौॅॉंँः़्]$/.test(c) ? "◌" + c : c}</button>)}</div></div>)}<div className="key-row"><div><button onClick={() => insertKey("", true)}>Delete</button><button onClick={() => insertKey(" ")}>Space</button><button onClick={() => insertKey(activeInput.current?.tagName === "TEXTAREA" ? "\n" : " ")}>Enter</button></div></div></div>}
+  </div>;
+}
