@@ -9,6 +9,7 @@ any iteration (iter0 = raw, iter1 = cleaned, ...).
 """
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 CATEGORIES = [
@@ -37,12 +38,9 @@ def tokenize(text, keep_kind=False):
     Tokens of other scripts (Latin, Tamil, ...) are kept so the raw analysis
     shows the noise; cleaning removes them later.
     """
-    out = []
-    for m in TOKEN_RE.finditer(text):
-        kind = m.lastgroup
-        tok = NUM if kind == "num" else m.group()
-        out.append((tok, kind) if keep_kind else tok)
-    return out
+    if keep_kind:
+        return [(NUM if m.lastgroup == "num" else m.group(), m.lastgroup) for m in TOKEN_RE.finditer(text)]
+    return [NUM if m.lastgroup == "num" else m.group() for m in TOKEN_RE.finditer(text)]
 
 
 def is_deva_letter(ch):
@@ -50,13 +48,27 @@ def is_deva_letter(ch):
     return (0x0900 <= o <= 0x0963 or 0x0971 <= o <= 0x097F) and unicodedata.category(ch)[0] in "LM"
 
 
+_CHAR_CLASS = {}          # char -> (is letter or mark, is Devanagari letter or mark); filled lazily
+
+
+def _char_class(ch):
+    cls = _CHAR_CLASS.get(ch)
+    if cls is None:
+        cls = _CHAR_CLASS[ch] = (unicodedata.category(ch)[0] in "LM", is_deva_letter(ch))
+    return cls
+
+
 def devanagari_ratio(text):
     """Share of alphabetic characters (letters + combining marks) that are Devanagari."""
-    letters = [c for c in text if unicodedata.category(c)[0] in "LM"]
+    letters = deva = 0
+    for ch, n in Counter(text).items():          # count each distinct character once (C speed)
+        is_letter, is_deva = _char_class(ch)
+        if is_letter:
+            letters += n
+            deva += n * is_deva
     if not letters:
         return 0.0, 0
-    deva = sum(is_deva_letter(c) for c in letters)
-    return deva / len(letters), deva
+    return deva / letters, deva
 
 
 # --------------------------------------------------------------- aksharas

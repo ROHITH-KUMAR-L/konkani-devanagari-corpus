@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild everything downstream of the collected data, then pack the teammate zip.
-#   Phase 1 pipeline (.venv)  ->  Phase 2 LM + embeddings (.venv-phase2)  ->  ../konkani_corpus_processed.zip + ../konkani_models.zip
+#   Phase 1 pipeline (.venv-phase2, or $PYTHON)  ->  Phase 2 LM + embeddings (.venv-phase2)  ->  ../konkani_corpus_processed.zip + ../konkani_models.zip
 # Usage: bash scripts/rebuild_all.sh            (writes rebuild_all.log, and rebuild_all.done on success)
 #        WAIT_FOR_FETCH=1 bash scripts/rebuild_all.sh   (first wait until fetch_epaper.py fetch exits)
 set -euo pipefail
@@ -13,7 +13,7 @@ if [ "${WAIT_FOR_FETCH:-0}" = 1 ]; then
 fi
 
 echo "== phase 1 $(date)"
-PYTHON=.venv/bin/python PYTHONWARNINGS=ignore bash scripts/run_phase1.sh
+PYTHON="${PYTHON:-.venv-phase2/bin/python}" PYTHONWARNINGS=ignore bash scripts/run_phase1.sh
 echo "== phase 2 LM $(date)"
 bash scripts/run_phase2_lm.sh
 echo "== phase 2 embeddings $(date)"

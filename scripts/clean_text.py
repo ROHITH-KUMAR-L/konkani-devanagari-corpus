@@ -53,11 +53,22 @@ SPACE_AFTER = re.compile(r"([(\[{“‘])\s+")
 SENT_END = re.compile(r"[।॥.?!”\"'’]\s*$")
 
 
+# Danda clean-up uses horizontal whitespace only ([^\S\n]): a plain \s here used to swallow
+# line breaks, so "।।" or "|" next to a blank line merged paragraphs and page numbers.
+H = r"[^\S\n]*"
+DOUBLE_DANDA = re.compile(rf"{H}\|{H}\|{H}|{H}।{H}।{H}")
+ASCII_DANDA = re.compile(rf"{H}\|")
+LEADING_DANDA = re.compile(r"^[।॥]+(?!\s*[०-९0-9])\s*")     # a stray danda that opens a paragraph (not "॥ १ ॥")
+
+
 def normalise(text):
     text = unicodedata.normalize("NFC", html.unescape(text)).translate(REMOVE_CHARS)
-    text = "".join(c for c in text if c in "\n\t" or unicodedata.category(c) != "Cc")
-    text = re.sub(r"\s*\|\s*\|\s*|\s*।\s*।\s*", " ॥ ", text)
-    text = re.sub(r"(?<=\S)\s*\|", " ।", text)
+    # control characters except newline and tab (one translate table per distinct character set)
+    cc = {ord(c): None for c in set(text) if c not in "\n\t" and unicodedata.category(c) == "Cc"}
+    if cc:
+        text = text.translate(cc)
+    text = DOUBLE_DANDA.sub(" ॥ ", text)
+    text = ASCII_DANDA.sub(" ।", text)
     return text
 
 
@@ -134,7 +145,7 @@ def clean_doc(text, doc_id):
         paras = join_wrapped(parts)
     out = []
     for p in paras:
-        p = re.sub(r"(?<=\S)-$", "", p).strip()
+        p = LEADING_DANDA.sub("", re.sub(r"(?<=\S)-$", "", p).strip())
         if len(tokenize(p)) >= MIN_PARA_TOKENS:
             out.append(p)
         else:

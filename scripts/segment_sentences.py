@@ -38,16 +38,34 @@ TERMINATOR = re.compile(r"॥\s*[०-९0-9]+\s*॥|[।॥?!]+|\.{2,}|\.")
 CLOSERS = re.compile(r"[”’\"')\]]+")
 
 
+DIGIT_END = re.compile(r"[0-9०-९]$")
+DIGIT = re.compile(r"[0-9०-९]")
+LIST_START = re.compile(r"\s*[(\[]?[0-9०-९]{1,3}")
+WORD_END = re.compile(r"([^\s.()\"“”'‘’]+)$")
+NEXT_NOT_DIGIT = re.compile(r"\s*[^\s0-9०-९]")
+WINDOW = 64
+
+
+def _word_before(text, end):
+    """re.search(WORD_END, text[:end]), but only scanning the last WINDOW characters
+    (the old full-prefix scan made long paragraphs quadratic). Same result."""
+    pos = max(0, end - WINDOW)
+    w = WORD_END.search(text, pos, end)
+    if w and w.start() == pos and pos > 0:          # the word may start before the window
+        w = WORD_END.search(text, 0, end)
+    return w
+
+
 def is_boundary(text, m, start=0):
     tok = m.group()
     if tok != ".":
         return not tok.startswith("..")             # ellipsis is not a boundary
-    before, after = text[:m.start()], text[m.end():]
-    if re.search(r"[0-9०-९]$", before) and re.match(r"[0-9०-९]", after):
+    s, e = m.start(), m.end()
+    if DIGIT_END.search(text, max(0, s - 2), s) and DIGIT.match(text, e):
         return False                                 # decimal
-    if re.fullmatch(r"\s*[(\[]?[0-9०-९]{1,3}", text[start:m.start()]):
+    if LIST_START.fullmatch(text, start, s):
         return False                                 # list number "12." at sentence start
-    w = re.search(r"([^\s.()\"“”'‘’]+)$", before)
+    w = _word_before(text, s)
     if not w:
         return True
     word = w.group(1)
@@ -72,7 +90,7 @@ def split_sentences(para):
     for m in TERMINATOR.finditer(para):
         if m.start() < start:
             continue
-        if m.group() == "." and re.match(r"\s*[^\s0-9०-९]", para[m.end():]):
+        if m.group() == "." and NEXT_NOT_DIGIT.match(para, m.end()):
             n = LIST_NUMBER.search(para, start, m.start())
             if n and tokenize(para[start:n.start()]):
                 cuts.add(n.start())                  # boundary before the number, not after it

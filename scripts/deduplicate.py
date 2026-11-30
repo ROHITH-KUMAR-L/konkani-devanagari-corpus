@@ -3,13 +3,14 @@
 Input/output are document trees with one paragraph per line.
 
   1. Exact paragraph duplicates (PRD FR-N7): paragraphs are compared on their
-     letters only (punctuation, digits and spaces ignored), across the whole
+     letters and vowel signs only (punctuation, digits and spaces ignored), across the whole
      corpus. The first occurrence (category order, then doc_id) is kept. This
      removes repeated newspaper boilerplate and template-generated Wikipedia
      village stubs.
   2. Near-duplicate documents: MinHash (128 hashes) over word 5-gram shingles;
      a document whose estimated Jaccard similarity with an earlier kept
-     document is >= --threshold is dropped.
+     document is >= --threshold is dropped. Paragraphs of a dropped document do
+     not count as seen, so a later copy of them is kept.
 
 Writes one row per document to metadata/dedup_log.csv.
 
@@ -18,8 +19,9 @@ Usage:
 """
 import argparse
 import csv
+import functools
 import hashlib
-import re
+import unicodedata
 import zlib
 
 import numpy as np
@@ -35,8 +37,16 @@ B = rng.integers(0, 2 ** 31, NUM_HASHES, dtype=np.uint64)
 
 
 def para_key(p):
-    letters = re.sub(r"[\W\d_]+", "", p)
+    # letters and combining marks (matras, virama, anusvara, nukta) only. A plain
+    # re.sub(r"[\W\d_]+", "", p) also deleted the marks, since Python's \w does not
+    # include them, so "तो घरा गेलो" and "ती घरी गेली" were counted as duplicates.
+    letters = "".join(c for c in p if _is_letter(c))
     return hashlib.md5(letters.encode("utf-8")).digest() if letters else None
+
+
+@functools.lru_cache(maxsize=None)
+def _is_letter(c):
+    return unicodedata.category(c)[0] in "LM"
 
 
 def minhash(tokens):
@@ -58,13 +68,13 @@ def main():
     seen, kept_sigs, rows = set(), [], []
     for cat, doc_id, path in iter_docs(args.inp):
         paras = [p for p in read_doc(path).split("\n") if p.strip()]
-        kept, dups = [], 0
+        kept, keys, dups = [], set(), 0
         for p in paras:
             k = para_key(p)
-            if k is None or k in seen:
+            if k is None or k in seen or k in keys:
                 dups += 1
                 continue
-            seen.add(k)
+            keys.add(k)
             kept.append(p)
         sig = minhash(tokenize(" ".join(kept)))
         near, sim = "", 0.0
@@ -74,9 +84,11 @@ def main():
                 if s >= args.threshold and s > sim:
                     near, sim = other_id, s
         if near:
-            kept = []
-        elif sig is not None:
-            kept_sigs.append((doc_id, sig))
+            kept = []                  # its paragraphs are not marked as seen, so a later copy is kept
+        else:
+            seen |= keys
+            if sig is not None:
+                kept_sigs.append((doc_id, sig))
         write_doc(f"{args.out}/{cat}/{doc_id}.txt", "\n".join(kept) + ("\n" if kept else ""))
         rows.append({"doc_id": doc_id, "category": cat, "paragraphs_in": len(paras),
                      "exact_duplicate_paragraphs": dups, "near_duplicate_of": near,
