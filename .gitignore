@@ -50,3 +50,4 @@ data/eval/ocr_gold/epaper/images/
 # The corpus zip carries a copy of docs/TEAM_README.md at its root; only that copy is
 # ignored here, the tracked docs/TEAM_README.md is not affected
 /TEAM_README.md
+docs/superpowers
