@@ -89,37 +89,40 @@ class BiLSTMCRF(nn.Module):
         partition = torch.logsumexp(alpha + self.end_transitions.unsqueeze(0), dim=1)
 
         lengths = mask.long().sum(1)
-        gold = starts[tags[:, 0]] + emissions[:, 0].gather(1, tags[:, 0].unsqueeze(1)).squeeze(1)
-        for step in range(1, steps):
-            current = tags[:, step].clamp_min(0)
-            previous = tags[:, step - 1].clamp_min(0)
-            score = transitions[previous, current] + emissions[:, step].gather(
-                1, current.unsqueeze(1)
-            ).squeeze(1)
-            gold = gold + score * mask[:, step]
+        safe = tags.clamp_min(0)                       # padding (-100) -> any id; masked out below
+        emitted = emissions.gather(2, safe.unsqueeze(2)).squeeze(2)
+        moved = transitions[safe[:, :-1], safe[:, 1:]]
+        weights = mask[:, 1:].to(emissions.dtype)
+        gold = (starts[safe[:, 0]] + emitted[:, 0]
+                + ((moved + emitted[:, 1:]) * weights).sum(1))
         last = tags.gather(1, (lengths - 1).unsqueeze(1)).squeeze(1)
         gold = gold + self.end_transitions[last]
         return (partition - gold).mean()
 
     @torch.no_grad()
     def decode(self, emissions, lengths):
+        """Batched Viterbi; every row keeps its score frozen after its own last token."""
         transitions, starts = self._scores()
-        outputs = []
-        for row, length in zip(emissions, lengths.tolist()):
-            score = starts + row[0]
-            history = []
-            for step in range(1, length):
-                candidates = score.unsqueeze(1) + transitions
-                score, back = candidates.max(dim=0)
-                score = score + row[step]
-                history.append(back)
-            last = int((score + self.end_transitions).argmax())
-            path = [last]
-            for back in reversed(history):
-                last = int(back[last])
-                path.append(last)
-            outputs.append(list(reversed(path)))
-        return outputs
+        batch, steps, _ = emissions.shape
+        lengths = lengths.to(emissions.device)
+        score = starts.unsqueeze(0) + emissions[:, 0]
+        history = []
+        for step in range(1, steps):
+            best, back = (score.unsqueeze(2) + transitions.unsqueeze(0)).max(dim=1)
+            active = (step < lengths).unsqueeze(1)
+            score = torch.where(active, best + emissions[:, step], score)
+            history.append(back)
+        last = (score + self.end_transitions.unsqueeze(0)).argmax(dim=1)
+        paths = torch.zeros((batch, steps), dtype=torch.long, device=emissions.device)
+        rows = torch.arange(batch, device=emissions.device)
+        paths[rows, lengths - 1] = last
+        current = last
+        for step in range(steps - 1, 0, -1):
+            active = step < lengths                       # position `step` is a real token
+            previous = history[step - 1][rows, current]
+            current = torch.where(active, previous, current)
+            paths[:, step - 1] = torch.where(active, current, paths[:, step - 1])
+        return [paths[row, :length].tolist() for row, length in enumerate(lengths.tolist())]
 
 
 def encode_batch(sentences, word_vocab, suffix_vocab, tag_vocab, device):
@@ -150,6 +153,20 @@ def predict(model, sentences, word_vocab, suffix_vocab, tag_vocab, device, batch
             emissions = model(words, suffixes, lengths)
             predictions.extend([[id_to_tag[tag] for tag in path] for path in model.decode(emissions, lengths)])
     return predictions
+
+
+def mean_nll(model, sentences, word_vocab, suffix_vocab, tag_vocab, device, batch_size=32):
+    """Mean CRF negative log-likelihood per sentence (eval mode, no gradients)."""
+    model.eval()
+    total = 0.0
+    with torch.no_grad():
+        for start in range(0, len(sentences), batch_size):
+            batch = sentences[start:start + batch_size]
+            words, suffixes, tags, mask, lengths = encode_batch(
+                batch, word_vocab, suffix_vocab, tag_vocab, device
+            )
+            total += float(model.neg_log_likelihood(model(words, suffixes, lengths), tags, mask)) * len(batch)
+    return total / len(sentences)
 
 
 def score(gold, predicted):
@@ -268,14 +285,20 @@ def train(args):
 
     word_vocab, suffix_vocab = build_vocabs(training, args.min_freq)
     tag_vocab = {tag: i for i, tag in enumerate(TAG_NAMES)}
+    vectors = None
+    if args.fasttext:
+        from gensim.models import KeyedVectors
+        vectors = KeyedVectors.load(str(args.fasttext))
+        if args.embedding_dim is None:
+            args.embedding_dim = vectors.vector_size
+    if args.embedding_dim is None:
+        args.embedding_dim = 128
     config = {"embedding_dim": args.embedding_dim, "hidden_dim": args.hidden_dim}
     model = BiLSTMCRF(
         len(word_vocab), len(suffix_vocab), len(tag_vocab),
         embedding_dim=args.embedding_dim, hidden_dim=args.hidden_dim,
     ).to(device)
-    if args.fasttext:
-        from gensim.models import KeyedVectors
-        vectors = KeyedVectors.load(str(args.fasttext))
+    if vectors is not None:
         if vectors.vector_size != args.embedding_dim:
             raise ValueError(
                 f"FastText has {vectors.vector_size} dimensions; --embedding-dim is {args.embedding_dim}"
@@ -288,7 +311,11 @@ def train(args):
                     )
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
-    best_f1, best_state, stale = -1.0, None, 0
+    # Model selection and early stopping on internal-validation NLL. On ~20 validation sentences
+    # entity F1 is 0 for most epochs and its few non-zero values come from near-random early
+    # models that tag many tokens as entities; selecting on F1 kept such a model (epoch 1-2)
+    # and stopped after `patience` epochs of ties. F1 is still printed for information.
+    best_key, best_state, stale = None, None, 0
     for epoch in range(1, args.epochs + 1):
         model.train()
         shuffled = training[:]
@@ -307,10 +334,12 @@ def train(args):
         dev_pred = predict(model, validation, word_vocab, suffix_vocab, tag_vocab, device)
         dev_rows = score([sent.tags for sent in validation], dev_pred)
         dev_f1 = next(row["f1"] for row in dev_rows if row["entity"] == "micro avg")
-        print(f"epoch {epoch}: internal validation entity F1={dev_f1:.4f}")
-        if dev_f1 > best_f1:
-            best_f1 = dev_f1
-            best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
+        dev_nll = mean_nll(model, validation, word_vocab, suffix_vocab, tag_vocab, device)
+        print(f"epoch {epoch}: internal validation entity F1={dev_f1:.4f} NLL={dev_nll:.3f}")
+        key = -dev_nll
+        if best_key is None or key > best_key:
+            best_key = key
+            best_state = {key_: value.detach().cpu().clone() for key_, value in model.state_dict().items()}
             stale = 0
         else:
             stale += 1
@@ -352,7 +381,8 @@ def main():
     fit.add_argument("--batch-size", type=int, default=16)
     fit.add_argument("--min-freq", type=int, default=1)
     fit.add_argument("--validation-fraction", type=float, default=0.15)
-    fit.add_argument("--embedding-dim", type=int, default=128)
+    fit.add_argument("--embedding-dim", type=int, default=None,
+                     help="default: the FastText dimension with --fasttext, else 128")
     fit.add_argument("--hidden-dim", type=int, default=128)
     fit.add_argument("--learning-rate", type=float, default=0.001)
     fit.add_argument("--fasttext", help="optional local FastText KeyedVectors file")
@@ -370,7 +400,7 @@ def main():
             parser.error("--epochs, --patience, --batch-size, and --min-freq must be positive")
         if not 0 < args.validation_fraction < 1:
             parser.error("--validation-fraction must be between 0 and 1")
-        if args.embedding_dim < 1 or args.hidden_dim < 2 or args.hidden_dim % 2:
+        if (args.embedding_dim is not None and args.embedding_dim < 1) or args.hidden_dim < 2 or args.hidden_dim % 2:
             parser.error("--embedding-dim must be positive and --hidden-dim must be positive and even")
         if args.learning_rate <= 0:
             parser.error("--learning-rate must be positive")

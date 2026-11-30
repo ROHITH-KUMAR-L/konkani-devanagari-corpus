@@ -20,6 +20,7 @@ Outputs: results/phase3/ner_scores.csv, results/phase3/ner_cv.csv,
 """
 import argparse
 import csv
+import os
 import random
 import re
 import sys
@@ -115,7 +116,20 @@ def word_feats(tok, prefix, gtag):
     }
 
 
+_FEATURE_CACHE = {}
+
+
 def sent2features(tokens, seed_gaz):
+    """Features of one sentence; cached, because CV and the c1/c2 grid featurise the same sentences
+    many times. The cache keeps a reference to the gazetteer so its id() cannot be reused."""
+    key = (id(seed_gaz), tuple(tokens))
+    hit = _FEATURE_CACHE.get(key)
+    if hit is None:
+        hit = _FEATURE_CACHE[key] = (seed_gaz, _sent2features(tokens, seed_gaz))
+    return hit[1]
+
+
+def _sent2features(tokens, seed_gaz):
     gtags = gazetteer_tag(tokens, seed_gaz)
     feats = []
     for i, t in enumerate(tokens):
@@ -182,17 +196,46 @@ def kfold(items, k, seed):
 GRID = [(0.05, 0.01), (0.1, 0.05), (0.1, 0.1), (0.3, 0.05), (0.5, 0.1), (1.0, 0.01)]
 
 
-def pick_hparams(train, seed_gaz):
+def _grid_fold_f1(job):
+    tr, va, seed_gaz, c1, c2 = job
+    crf = train_crf(tr, seed_gaz, c1, c2)
+    return micro_f1([s.tags for s in va], predict(crf, va, seed_gaz))
+
+
+def _map(fn, jobs, n_jobs):
+    """map() in worker processes; CRF training is deterministic, so results equal the serial run."""
+    if n_jobs <= 1 or len(jobs) <= 1:
+        return [fn(j) for j in jobs]
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    ctx = multiprocessing.get_context("fork") if "fork" in multiprocessing.get_all_start_methods() else None
+    with ProcessPoolExecutor(max_workers=min(n_jobs, len(jobs)), mp_context=ctx) as ex:
+        return list(ex.map(fn, jobs))
+
+
+def pick_hparams(train, seed_gaz, n_jobs=1):
+    folds = list(kfold(train, 3, SEED))
+    jobs = [(tr, va, seed_gaz, c1, c2) for c1, c2 in GRID for tr, va in folds]
+    f1 = _map(_grid_fold_f1, jobs, n_jobs)
     best = None
-    for c1, c2 in GRID:
-        scores = []
-        for tr, va in kfold(train, 3, SEED):
-            crf = train_crf(tr, seed_gaz, c1, c2)
-            scores.append(micro_f1([s.tags for s in va], predict(crf, va, seed_gaz)))
+    for g, (c1, c2) in enumerate(GRID):
+        scores = f1[g * len(folds):(g + 1) * len(folds)]
         m = sum(scores) / len(scores)
         if best is None or m > best[0]:
             best = (m, c1, c2)
     return best
+
+
+def _cv_fold(job):
+    fold, tr, te, seed_gaz, c1, c2 = job
+    g = [s.tags for s in te]
+    crf_f = train_crf(tr, seed_gaz, c1, c2)
+    lex = dict(seed_gaz)
+    lex.update(gazetteer_from_sents(tr))
+    return [fold, len(tr), len(te),
+            round(micro_f1(g, [rule_tag(s.tokens, seed_gaz) for s in te]), 4),
+            round(micro_f1(g, [rule_tag(s.tokens, lex) for s in te]), 4),
+            round(micro_f1(g, predict(crf_f, te, seed_gaz)), 4)]
 
 
 def report_rows(system, train_desc, gold, pred):
@@ -226,6 +269,8 @@ def main():
     ap.add_argument("--ner-dir", default="data/eval/ner")
     ap.add_argument("--outdir", default="results/phase3")
     ap.add_argument("--weak-n", type=int, default=1500, help="pool sentences to auto-label")
+    ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1),
+                    help="worker processes for the c1/c2 grid and the CV folds (results do not depend on it)")
     a = ap.parse_args()
 
     d = Path(a.ner_dir)
@@ -247,7 +292,7 @@ def main():
     preds["gaz_seed_dev"] = [rule_tag(s.tokens, dev_gaz) for s in test]
     rows += report_rows("gaz_seed_dev", "dev lexicon", gold, preds["gaz_seed_dev"])
 
-    cv, c1, c2 = pick_hparams(dev, seed_gaz)
+    cv, c1, c2 = pick_hparams(dev, seed_gaz, a.jobs)
     print(f"CRF hparams c1={c1} c2={c2} (3-fold dev F1 {cv:.3f})")
     crf = train_crf(dev, seed_gaz, c1, c2)
     preds["crf_dev"] = predict(crf, test, seed_gaz)
@@ -269,16 +314,8 @@ def main():
         w.writerows(rows)
 
     # 5-fold CV of crf_dev and gaz_seed over all 300 silver sentences
-    cv_rows = []
-    for fold, (tr, te) in enumerate(kfold(allsil, 5, SEED), 1):
-        g = [s.tags for s in te]
-        crf_f = train_crf(tr, seed_gaz, c1, c2)
-        lex = dict(seed_gaz)
-        lex.update(gazetteer_from_sents(tr))
-        cv_rows.append([fold, len(tr), len(te),
-                        round(micro_f1(g, [rule_tag(s.tokens, seed_gaz) for s in te]), 4),
-                        round(micro_f1(g, [rule_tag(s.tokens, lex) for s in te]), 4),
-                        round(micro_f1(g, predict(crf_f, te, seed_gaz)), 4)])
+    cv_rows = _map(_cv_fold, [(fold, tr, te, seed_gaz, c1, c2)
+                              for fold, (tr, te) in enumerate(kfold(allsil, 5, SEED), 1)], a.jobs)
     with open(out / "ner_cv.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["fold", "train_sents", "test_sents", "gaz_seed_f1", "gaz_seed_trainlex_f1", "crf_f1"])

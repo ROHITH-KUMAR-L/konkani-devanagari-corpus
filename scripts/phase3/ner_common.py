@@ -1,5 +1,6 @@
 """Shared helpers for the Phase 3 NER scripts: CoNLL I/O, suffix stripping, gazetteer."""
 from collections import namedtuple
+from functools import lru_cache
 from pathlib import Path
 
 LABELS = ["PER", "LOC", "ORG", "MISC", "DATE"]
@@ -21,6 +22,7 @@ CASE_SUFFIXES = sorted({
 }, key=len, reverse=True)
 
 
+@lru_cache(maxsize=1 << 18)
 def strip_suffix(tok, min_stem=2):
     """Remove one attached case suffix (greedy, longest first); keep >= min_stem chars."""
     for s in CASE_SUFFIXES:

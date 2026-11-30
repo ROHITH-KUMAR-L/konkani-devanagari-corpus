@@ -2,7 +2,7 @@
 # Phase 3 (FR-P3-1): neural language models, compared with the Phase 2 n-gram LMs.
 # Needs data/splits/{train,dev,test}.txt (from scripts/run_phase1.sh) and the
 # Phase 2 environment (.venv-phase2 with sentencepiece, numpy, matplotlib).
-# PyTorch (CPU wheel) is installed into that environment if it is missing.
+# PyTorch must already be installed from requirements.txt (the script exits if it is missing).
 #   bash scripts/run_phase3_lm.sh                 # about 30 min on a laptop CPU
 #   SPLITS=/abs/path/to/splits bash scripts/run_phase3_lm.sh
 #   bash scripts/run_phase3_lm.sh --models lstm --budget lstm=20   # extra args go to neural_lm.py
@@ -14,12 +14,11 @@ SPLITS="${SPLITS:-data/splits}"
 SPM=data/models/spm_unigram_16000.model
 
 if ! "$PY" -c "import torch" 2>/dev/null; then
-    echo "installing PyTorch (CPU wheel) into $("$PY" -c 'import sys; print(sys.prefix)')"
-    if "$PY" -m pip --version >/dev/null 2>&1; then
-        "$PY" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-    else    # uv-created venvs have no pip
-        uv pip install --python "$PY" torch --index-url https://download.pytorch.org/whl/cpu
-    fi
+    echo "error: PyTorch is not installed in $PY's environment." >&2
+    echo "Install the pinned requirements first, then rerun:" >&2
+    echo "    uv pip install -p .venv-phase2 -r requirements.txt" >&2
+    echo "    (or: .venv-phase2/bin/python -m pip install -r requirements.txt)" >&2
+    exit 1
 fi
 "$PY" -c "import torch; print('torch', torch.__version__, '| CUDA available:', torch.cuda.is_available())"
 
