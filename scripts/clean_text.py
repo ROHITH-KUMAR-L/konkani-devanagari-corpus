@@ -46,7 +46,9 @@ BOILERPLATE = re.compile(
     r"जुळणी\s*:|मुखचित्र\s*:|प्रकाशन\s+क्र",
     re.IGNORECASE)
 REMOVE_CHARS = dict.fromkeys(map(ord, "​­﻿⁠"), None)
-LATIN_WORD = re.compile(r"[A-Za-zÀ-ɏḀ-ỿ]+")
+_LATIN = r"[A-Za-zÀ-ɏḀ-ỿ]+(?:['’][A-Za-zÀ-ɏḀ-ỿ]+)*"                  # he's, don’t: apostrophe goes with the word
+LATIN_WORD = re.compile(_LATIN)
+QUOTED_LATIN = re.compile(rf"[\"'‘“]\s*{_LATIN}(?:\s+{_LATIN})*\s*[\"'’”]")  # "hello world" -> drop the quotes too
 OTHER_LETTER = re.compile(rf"[^\W\d_{DEVA_LETTER}‌‍]")
 SPACE_BEFORE = re.compile(r"\s+([।॥,.?!:;)\]}”’])")
 SPACE_AFTER = re.compile(r"([(\[{“‘])\s+")
@@ -80,6 +82,7 @@ def is_junk(line):
 
 
 def fix_line(line):
+    line = QUOTED_LATIN.sub(" ", line)
     line = LATIN_WORD.sub(" ", line)
     line = OTHER_LETTER.sub("", line)
     line = SPACE_BEFORE.sub(r"\1", line)

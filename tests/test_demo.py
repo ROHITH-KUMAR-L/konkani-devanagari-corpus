@@ -30,6 +30,16 @@ class DemoInputTests(unittest.TestCase):
         latin = app.api_langid("hello this is English आनी")["paragraphs"][0]
         self.assertFalse(latin["kept"])
 
+    def test_language_check_leaves_no_punctuation_from_removed_english(self):
+        p = app.api_langid("एक दीस नवी दिल्लींत म्हाका एका पायलट इश्टान भोव रंजक माहिती दिली. "
+                           "he's coming tomorrow.")["paragraphs"][0]
+        self.assertTrue(p["kept"])
+        self.assertEqual(p["text"], "एक दीस नवी दिल्लींत म्हाका एका पायलट इश्टान भोव रंजक माहिती दिली.")
+        self.assertEqual(p["removed"], ["he's", "coming", "tomorrow"])
+        from clean_text import fix_line
+        self.assertEqual(fix_line('तो म्हणालो "hello world" आनी गेलो.'), "तो म्हणालो आनी गेलो.")
+        self.assertEqual(fix_line("“अ” “ब” आनी गेलो."), "“अ” “ब” आनी गेलो.")   # Devanagari quotes untouched
+
     def test_blank_similarity_and_search_inputs_are_rejected_without_loading_models(self):
         with self.assertRaisesRegex(ValueError, "all three analogy terms"):
             app.api_similar(" ")
