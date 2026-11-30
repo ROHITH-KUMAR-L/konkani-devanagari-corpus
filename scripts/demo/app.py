@@ -23,6 +23,7 @@ Usage:
 """
 import argparse
 import json
+import mimetypes
 import re
 import sys
 import threading
@@ -30,6 +31,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import unquote, urlsplit
 
 import numpy as np
 
@@ -46,7 +48,7 @@ for sub in ("scripts", "scripts/phase2", "scripts/phase3"):
 from corpus_utils import NUM, aksharas, devanagari_ratio, tokenize  # noqa: E402
 
 MODELS = ROOT / "data/models"
-HTML = Path(__file__).with_name("index.html")
+DIST = Path(__file__).with_name("dist")
 _lock = threading.Lock()
 _cache = {}
 
@@ -398,10 +400,20 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
-            self._send(200, HTML.read_text(encoding="utf-8"), "text/html; charset=utf-8")
+        route = unquote(urlsplit(self.path).path)
+        if route in ("/", "/index.html"):
+            path = DIST / "index.html"
+        elif route.startswith("/assets/"):
+            path = (DIST / route.lstrip("/")).resolve()
+            if not path.is_relative_to((DIST / "assets").resolve()):
+                return self._send(404, "not found", "text/plain")
         else:
-            self._send(404, "not found", "text/plain")
+            return self._send(404, "not found", "text/plain")
+        if not path.is_file():
+            message = "Demo not built. Run: cd scripts/demo && npm install && npm run build" if route in ("/", "/index.html") else "not found"
+            return self._send(503 if route in ("/", "/index.html") else 404, message, "text/plain")
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        self._send(200, path.read_bytes(), ctype + ("; charset=utf-8" if ctype.startswith(("text/", "application/javascript")) else ""))
 
     def do_POST(self):
         name = self.path.removeprefix("/api/")

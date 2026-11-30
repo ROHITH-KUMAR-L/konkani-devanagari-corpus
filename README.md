@@ -418,6 +418,8 @@ file data/processed/combined/*.txt                # must say: UTF-8 text (no CRL
 **Live demo.** After Phase 2 and 3 have been run (models in `data/models/`), a local web app shows the work interactively: language check, sentence splitter, tokenisers, autocomplete, similar words, LSTM text generation, NER, corpus search, an on-screen Konkani keyboard and English translation of sentences.
 
 ```bash
+# Build the React interface after changing scripts/demo/src/ (Node.js required).
+cd scripts/demo && npm ci && npm run build && cd ../..
 .venv-phase2/bin/python scripts/demo/app.py --warm    # open http://127.0.0.1:8050
 ```
 
