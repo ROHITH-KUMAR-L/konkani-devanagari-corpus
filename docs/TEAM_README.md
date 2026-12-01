@@ -7,7 +7,7 @@ The data is shared as two zips in the team's Google Drive folder ("Konkani NLP p
 | `konkani_corpus_processed.zip` | 417 MB | Clean corpus, sentences, train/dev/test splits, report, data dictionary, this guide | Everyone |
 | `konkani_models.zip` | 789 MB | Trained models: SentencePiece tokenisers, word vectors (word2vec, FastText, GloVe), neural LMs (FFNN, LSTM, Transformer; GPU-trained LSTM and Transformer in `data/models/extended`) | Anyone who runs the demo or uses the models without retraining (about an hour) |
 
-Snapshot: 22 Nov 2026 (`corpus-v1.0`), **10.51M clean tokens**, 613 documents, 5 domains (news 86.0%, web/Wikipedia 10.3%, literature 2.2%, culture 1.5%, education 0.05%). Splits: train 8.46M, dev 1.01M, test 1.04M tokens. All text is UTF-8, Unicode NFC, LF line endings.
+Snapshot: 30 Nov 2026 (scale-up rerun), **15.35M clean tokens**, 21,697 documents, 5 domains (news 58.9%, web/Wikipedia/Sangraha/FineWeb-2/IndicMonoDoc 38.5%, literature 1.5%, culture 1.0%, education 0.03%). Splits: train 12.39M, dev 1.41M, test 1.30M tokens. All text is UTF-8, Unicode NFC, LF line endings.
 
 ## 1. Set up
 
@@ -23,7 +23,7 @@ Unzip **inside the repo folder**. Afterwards these folders must exist: `data/pro
 * **Windows (Extract All):** set the destination to the `konkani-devanagari-corpus` folder itself. Do not let Windows create a new folder named after the zip.
 * The corpus zip also contains `results/split_summary.json`, `metadata/data_dictionary.md` and `docs/report.md`, which are the same as in git; overwriting them is fine.
 * Code changes: just `git pull`. The zips only need to be downloaded again when a new data version is announced.
-* Delete any older copy of the corpus zip (it had empty folders for categories 05 and 07, which have no data).
+* Delete any older copy of both zips and of `data/processed/`, `data/splits/` and `data/models/` before unzipping the 30 Nov / 1 Dec versions.
 
 ## 2. Which file to use
 
