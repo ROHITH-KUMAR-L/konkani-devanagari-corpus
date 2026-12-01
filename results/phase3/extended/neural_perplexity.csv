@@ -1,3 +1,3 @@
 model,unit,params,steps,epochs,train_targets_seen,train_minutes,best_dev_sample_ppl_per_word,stop_reason,test_units,test_word_units,test_ppl_per_unit,test_ppl_per_word,test_bpc,test_ppl_per_word_invocab,test_ppl_per_word_oov_only,eval_minutes
-lstm,spm-unigram-16k,9200850,6588,2.18,26911970,25.01,1360.05,time budget,1517836,1145958,235.8838,1388.8937,1.7764,650.7939,2789423431.1058,11.16
-transformer,spm-unigram-16k,9004242,3115,1.03,12724999,25.03,1544.58,time budget,1517836,1145958,260.8597,1586.945,1.8091,737.7222,3709639105.8913,0.65
+lstm,spm-unigram-16k,9200850,20400,4.62,83323616,7.15,1188.89,early stop,1878820,1431559,190.3093,980.912,1.6796,544.2221,1779787692.7911,0.06
+transformer,spm-unigram-16k,9004242,18600,4.21,75973752,18.47,967.99,early stop,1878820,1431559,163.8986,806.2573,1.6318,445.5969,1607865886.5355,0.15

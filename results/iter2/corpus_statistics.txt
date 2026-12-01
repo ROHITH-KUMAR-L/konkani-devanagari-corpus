@@ -1,61 +1,61 @@
 Corpus statistics: iteration 2 (Konkani only)
 Input: data/interim/iter2
 
-Documents:            613
-Tokens (N):           10,940,713
-Types (V):            542,105
-Type-token ratio:     0.0495
-Root TTR (V/sqrt N):  163.89
-Hapax legomena:       320,424 (59.1% of types, 2.93% of tokens)
-Dis legomena:         71,038
-Token composition:    deva 96.29%, num 3.71%, latin 0.00%, other 0.00%
-Zipf slope (ranks 10-10000): -1.026
-Heaps' law V = K N^b: K = 6.28, b = 0.709
+Documents:            21,697
+Tokens (N):           16,471,984
+Types (V):            657,564
+Type-token ratio:     0.0399
+Root TTR (V/sqrt N):  162.02
+Hapax legomena:       329,342 (50.1% of types, 2.00% of tokens)
+Dis legomena:         111,971
+Token composition:    deva 96.92%, num 3.08%, latin 0.00%, other 0.00%
+Zipf slope (ranks 10-10000): -1.025
+Heaps' law V = K N^b: K = 6.58, b = 0.704
 
 Coverage (types needed for X% of tokens):
-   10%:       10 types (0.00% of vocabulary)
-   25%:      123 types (0.02% of vocabulary)
-   50%:    1,032 types (0.19% of vocabulary)
-   75%:    7,179 types (1.32% of vocabulary)
-   90%:   42,382 types (7.82% of vocabulary)
-   95%:  122,465 types (22.59% of vocabulary)
-   99%:  432,698 types (79.82% of vocabulary)
+   10%:       12 types (0.00% of vocabulary)
+   25%:      128 types (0.02% of vocabulary)
+   50%:    1,056 types (0.16% of vocabulary)
+   75%:    7,691 types (1.17% of vocabulary)
+   90%:   46,897 types (7.13% of vocabulary)
+   95%:  136,681 types (20.79% of vocabulary)
+   99%:  492,845 types (74.95% of vocabulary)
 
 category                  docs      tokens  share     types     TTR  hapax%  deva%
-01_literature               13     235,042   2.1%    47,285  0.2012   63.3%  99.6%
-02_news_media              573   9,169,382  83.8%   407,208  0.0444   56.6%  96.2%
-03_education_science         1       5,177   0.0%     1,922  0.3713   64.2%  97.4%
-04_culture_history           6     155,544   1.4%    37,530  0.2413   62.3%  98.7%
-06_web_articles             20   1,375,568  12.6%   166,629  0.1211   64.4%  95.7%
+01_literature               13     235,042   1.4%    47,286  0.2012   63.3%  99.6%
+02_news_media              573   9,168,948  55.7%   407,216  0.0444   56.6%  96.3%
+03_education_science         1       5,172   0.0%     1,920  0.3712   64.2%  97.4%
+04_culture_history           6     155,553   0.9%    37,530  0.2413   62.3%  98.7%
+06_web_articles          21104   6,907,269  41.9%   357,333  0.0517   39.6%  97.7%
 
 Top 30 types:
-    1. <NUM>	406,269
-    2. आनी	233,733
-    3. आसा	91,846
-    4. ह्या	82,743
-    5. खातीर	74,955
-    6. हांणी	48,623
-    7. ते	48,368
-    8. ना	47,597
-    9. हे	45,739
-   10. एक	36,450
-   11. गोंय	32,663
-   12. अशें	32,022
-   13. ही	29,530
-   14. हो	28,697
-   15. उपरांत	27,908
-   16. करून	27,334
-   17. जाल्यार	26,584
-   18. पूण	25,952
-   19. लागून	25,452
-   20. तो	23,969
-   21. ताका	23,095
-   22. कडेन	22,898
-   23. तशेंच	22,680
-   24. चड	22,597
-   25. वा	22,047
-   26. वर्सा	21,429
-   27. हें	20,054
-   28. आसात	19,981
-   29. मेरेन	19,829
-   30. वेळार	19,604
+    1. <NUM>	507,311
+    2. आनी	366,959
+    3. आसा	129,494
+    4. ह्या	128,507
+    5. खातीर	103,228
+    6. ते	71,433
+    7. हे	69,356
+    8. हांणी	69,078
+    9. ना	69,038
+   10. एक	58,147
+   11. अशें	57,510
+   12. हो	45,724
+   13. ही	45,041
+   14. पूण	44,044
+   15. कडेन	43,633
+   16. करून	43,150
+   17. उपरांत	42,182
+   18. जाल्यार	41,279
+   19. लागून	41,084
+   20. गोंय	40,947
+   21. ताका	39,330
+   22. तो	39,102
+   23. हें	38,420
+   24. वा	35,204
+   25. तशेंच	34,353
+   26. आसात	34,300
+   27. चड	32,195
+   28. कांय	31,403
+   29. जाय	30,602
+   30. जाता	30,582

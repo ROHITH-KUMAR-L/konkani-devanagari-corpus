@@ -4,7 +4,7 @@ A clean, documented, plain-text corpus of **Konkani written in Devanagari script
 
 > **Requirements:** see [PRD.md](PRD.md) for goals, numbered requirements, acceptance criteria and risks.
 >
-> **Status (22 Nov 2026):** Phase 1 done (`corpus-v1.0`): **10.51M clean tokens**, 613 documents, 5 domains, all 573 e-paper issues included (live numbers: [docs/report.md](docs/report.md)). Phase 2 (tokenisers, n-gram LMs, embeddings) done on the final splits. Phase 3 started: neural LMs and an NER setup with a silver set. Live demo: `scripts/demo/` (see [§8](#8-how-to-run)). Stage-by-stage change list: [docs/progress_log.md](docs/progress_log.md). See [Progress and remaining work](#progress-and-remaining-work).
+> **Status (1 Dec 2026):** Phase 1 done and scaled up: **15.35M clean tokens**, 21,697 documents (Sangraha, FineWeb-2 and IndicMonoDoc Konkani added to the original 613) (live numbers: [docs/report.md](docs/report.md)). Phase 2 (tokenisers, n-gram LMs, embeddings) done on the final splits. Phase 3 started: neural LMs and an NER setup with a silver set. Live demo: `scripts/demo/` (see [§8](#8-how-to-run)). Stage-by-stage change list: [docs/progress_log.md](docs/progress_log.md). See [Progress and remaining work](#progress-and-remaining-work).
 
 ---
 
@@ -31,8 +31,8 @@ A clean, documented, plain-text corpus of **Konkani written in Devanagari script
 | Phase | Status | Summary |
 |---|---|---|
 | **Phase 1:** corpus building and analysis | ✅ Done | Final run on all 573 e-paper issues: 10.51M clean tokens, splits 8.46M / 1.01M / 1.04M, held-out segmentation F1 0.990; tagged `corpus-v1.0`. Team checks of the AI-drafted gold sets still open |
-| **Phase 2:** tokenisers, n-gram LMs, embeddings | 🟢 Done | Modified-KN 4-gram test perplexity 484; FastText best embeddings (ρ 0.47, 42% analogies). Test sets need team verification |
-| **Phase 3:** neural LMs, NER | 🟡 Started | LSTM / Transformer LMs (25-min LSTM 1,389 vs KN 1,121 per-word perplexity, still improving); NER guidelines, 300-sentence silver set, gazetteer and CRF baselines |
+| **Phase 2:** tokenisers, n-gram LMs, embeddings | 🟢 Done | Modified-KN 4-gram test perplexity 481; FastText best embeddings (ρ 0.47, 40% analogies). Test sets need team verification |
+| **Phase 3:** neural LMs, NER | 🟡 Started | LSTM / Transformer LMs (GPU-trained Transformer 806 vs subword KN 5-gram 894 per-word perplexity); NER guidelines, 300-sentence silver set, gazetteer and CRF baselines |
 
 ### Phase 1: done ✅
 
@@ -246,7 +246,7 @@ Column-level descriptions of every file: [metadata/data_dictionary.md](metadata/
 | Zip | Size | Contents |
 |---|---|---|
 | `konkani_corpus_processed.zip` | 268 MB | `data/processed`, `data/splits`, report, data dictionary, [TEAM_README.md](docs/TEAM_README.md) |
-| `konkani_models.zip` | 717 MB | `data/models` (tokenisers, word vectors, neural LMs), needed for the demo without retraining |
+| `konkani_models.zip` | 789 MB | `data/models` (tokenisers, word vectors, neural LMs), needed for the demo without retraining |
 
 Clone the repo and unzip both **inside the repo folder**; the full steps (environments, demo, translation login) are in [docs/TEAM_README.md](docs/TEAM_README.md). Alternatively rebuild everything: `bash scripts/run_phase1.sh` (needs only the committed `data/raw` + `data/interim` text), then the Phase 2/3 scripts.
 

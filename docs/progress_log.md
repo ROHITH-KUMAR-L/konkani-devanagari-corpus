@@ -83,7 +83,7 @@ Held-out segmentation F1 0.990. The previous run (289 issues) gave 6.06M tokens.
 ### Stage 3.1: Neural language models
 - Code: `scripts/phase3/neural_lm.py`, run with `scripts/run_phase3_lm.sh` (PyTorch CPU; installs torch into `.venv-phase2` if missing).
 - Models: feed-forward (Bengio), LSTM, small Transformer, character LSTM; same splits and same per-word normalisation as the n-gram models.
-- Test per-word perplexity: LSTM trained 25 min **1,389**, Transformer 25 min 1,587, against the best subword KN 5-gram 1,121. The neural models are compute-bound on a CPU (dev perplexity still falling); KN profits from the larger corpus immediately.
+- Test per-word perplexity (15.35M-token corpus): GPU-trained Transformer **806** and LSTM 981 against the best subword KN 5-gram 894. Both neural models stopped by early stopping on a Kaggle GPU. On the laptop CPU (7-min budget) the LSTM reaches only 2,583: the CPU runs are compute-bound.
 - Write-up: [docs/phase3_neural_lm.md](phase3_neural_lm.md).
 
 ### Stage 3.2: Named entity recognition
@@ -103,15 +103,15 @@ Held-out segmentation F1 0.990. The previous run (289 issues) gave 6.06M tokens.
 - New results: word mKN 4-gram 484 → 481, subword mKN 5-gram 1,121 → 894, FastText Spearman 0.466 → 0.469. NER unchanged (same eval set).
 - Gold-NER and transformer tooling: `ner_gold_sample.py`, Label Studio config + converter, `ner_agreement.py` (Cohen's κ, span F1), `ner_transformer.py`, `dapt_mlm.py`, `notebooks/phase3_ner_colab.ipynb`.
 
-**Running now:** the 25-minute LSTM and Transformer runs on the new splits (`results/phase3/extended`), so the headline neural numbers can be compared with the old 1,389 / 1,587.
+- Extended neural LMs (1 Dec, Kaggle GPU, because the laptop ran out of memory): Transformer **806**, LSTM 981 per-word test perplexity vs subword mKN 5-gram 894. The Transformer is the first model to beat the n-gram baseline. GPU numbers are not comparable with the old 25-minute CPU runs (1,389 / 1,587). Results: `results/phase3/extended/`; checkpoints in `data/models/extended/` (models zip, 789 MB).
 
-**Next:** refresh all doc tables and zips; request IndicCorp v2 access (gated); team labels 800 gold NER sentences in Label Studio; fine-tune IndicBERTv2 (primary) and MuRIL on a free GPU.
+**Next:** rerun the char LSTM (its 30 Nov run was cut short by memory pressure); request IndicCorp v2 access (gated); team labels 800 gold NER sentences in Label Studio; fine-tune IndicBERTv2 (primary) and MuRIL on a free GPU.
 
 ---
 
 ## Still to do
 
-1. Train the neural LMs longer (or on a GPU) to pass the KN baseline.
+1. Tune the neural LMs (none tuned yet); the GPU Transformer already passes the KN baseline.
 2. Team verification of every AI-drafted set: segmentation gold, language audit, word similarity, analogies, NER silver (see each doc).
 3. NER: grow to 2–3k verified sentences, 200 double-annotated for Cohen's κ; BiLSTM-CRF and MuRIL/IndicBERT.
 4. Hand-typed gold for about 3 e-paper pages (newspaper OCR CER).

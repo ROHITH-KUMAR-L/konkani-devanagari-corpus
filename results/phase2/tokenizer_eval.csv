@@ -1,17 +1,17 @@
 tokenizer,algo,vocab_size,split,word_tokens,pieces,fertility,split_share,unk_piece_rate,oov_token_rate,oov_type_rate
-word (all train types),word,472014,dev,1008663,1008663,1.0,0.0,,0.03908,0.29479
-word (train count>=2),word,192360,dev,1008663,1008663,1.0,0.0,,0.05222,0.38654
-word (all train types),word,472014,test,1036051,1036051,1.0,0.0,,0.04118,0.30314
-word (train count>=2),word,192360,test,1036051,1036051,1.0,0.0,,0.05491,0.39634
-spm-bpe-8k,bpe,8000,dev,1008663,1543379,1.5301,0.355,0.0,,
-spm-bpe-8k,bpe,8000,test,1036051,1591347,1.536,0.3597,0.0,,
-spm-bpe-16k,bpe,16000,dev,1008663,1372432,1.3606,0.26,0.0,,
-spm-bpe-16k,bpe,16000,test,1036051,1417014,1.3677,0.2658,0.0,,
-spm-bpe-32k,bpe,32000,dev,1008663,1256156,1.2454,0.1881,0.0,,
-spm-bpe-32k,bpe,32000,test,1036051,1297392,1.2522,0.1941,0.0,,
-spm-unigram-8k,unigram,8000,dev,1008663,1518929,1.5059,0.3277,0.0,,
-spm-unigram-8k,unigram,8000,test,1036051,1567985,1.5134,0.3329,0.0,,
-spm-unigram-16k,unigram,16000,dev,1008663,1362667,1.351,0.2478,0.0,,
-spm-unigram-16k,unigram,16000,test,1036051,1407929,1.3589,0.2535,0.0,,
-spm-unigram-32k,unigram,32000,dev,1008663,1257250,1.2465,0.1883,0.0,,
-spm-unigram-32k,unigram,32000,test,1036051,1299801,1.2546,0.1949,0.0,,
+word (all train types),word,581433,dev,1413813,1413813,1.0,0.0,,0.03445,0.27847
+word (train count>=2),word,272777,dev,1413813,1413813,1.0,0.0,,0.04725,0.37687
+word (all train types),word,581433,test,1298581,1298581,1.0,0.0,,0.03177,0.26358
+word (train count>=2),word,272777,test,1298581,1298581,1.0,0.0,,0.0433,0.35343
+spm-bpe-8k,bpe,8000,dev,1413813,2180005,1.5419,0.3599,1.8e-06,,
+spm-bpe-8k,bpe,8000,test,1298581,1980282,1.525,0.355,0.0,,
+spm-bpe-16k,bpe,16000,dev,1413813,1938292,1.371,0.2653,2.1e-06,,
+spm-bpe-16k,bpe,16000,test,1298581,1760596,1.3558,0.2599,0.0,,
+spm-bpe-32k,bpe,32000,dev,1413813,1770928,1.2526,0.192,2.3e-06,,
+spm-bpe-32k,bpe,32000,test,1298581,1609895,1.2397,0.1862,0.0,,
+spm-unigram-8k,unigram,8000,dev,1413813,2146992,1.5186,0.3329,1.9e-06,,
+spm-unigram-8k,unigram,8000,test,1298581,1947654,1.4998,0.3275,0.0,,
+spm-unigram-16k,unigram,16000,dev,1413813,1923325,1.3604,0.2528,2.1e-06,,
+spm-unigram-16k,unigram,16000,test,1298581,1745842,1.3444,0.2469,0.0,,
+spm-unigram-32k,unigram,32000,dev,1413813,1773164,1.2542,0.1932,2.3e-06,,
+spm-unigram-32k,unigram,32000,test,1298581,1612785,1.242,0.1878,0.0,,

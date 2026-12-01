@@ -4,6 +4,8 @@ This document covers requirements FR-P2-1 (tokenisers), FR-P2-2 (n-gram language
 
 > **Data.** All numbers come from the final corpus splits (`corpus-v1.0`, 22 Nov 2026): train 893,710 sentences / 8,461,056 word tokens, dev 106,823 sentences / 1,008,663 tokens, test 109,907 sentences / 1,036,051 tokens (document-level 80/10/10 split). An earlier draft of this document used a 2.76M-token snapshot; the method is unchanged.
 
+> **Refreshed 30 Nov 2026 (scale-up rerun).** The corpus grew to 15.35M tokens (train 1,227,788 sentences / 12,386,274 tokens; dev 1,413,813 and test 1,298,581 tokens after dropping dev/test sentences of 8+ words that also occur in train). Current test perplexities: word mKN 4-gram **481.4** (in-vocabulary 537.3; was 484.2 / 563.6), word mKN 3-gram 509.0, subword mKN 5-gram **894.5** (in-vocabulary 495.4; was 1,121 / 523.0). Source: `results/phase2/ngram_perplexity.csv`, `subword_perplexity.csv`. The tables and observations below describe the 10.51M-token snapshot; the method and the conclusions are unchanged.
+
 ## 1. How to run
 
 ```bash

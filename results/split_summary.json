@@ -1,32 +1,43 @@
 {
  "seed": 2026,
  "max_share": 0.6,
- "splits": {
-  "train": {
-   "documents": 490,
-   "sentences": 893710,
-   "tokens": 8461056
-  },
+ "min_dedup_words": 8,
+ "cross_split_dropped": {
   "dev": {
-   "documents": 61,
-   "sentences": 106823,
-   "tokens": 1008663
+   "sentences": 11320,
+   "tokens": 151888
   },
   "test": {
-   "documents": 61,
-   "sentences": 109907,
-   "tokens": 1036051
+   "sentences": 7557,
+   "tokens": 99888
+  }
+ },
+ "splits": {
+  "train": {
+   "documents": 11789,
+   "sentences": 1227788,
+   "tokens": 12386274
+  },
+  "dev": {
+   "documents": 1473,
+   "sentences": 143230,
+   "tokens": 1413813
+  },
+  "test": {
+   "documents": 1473,
+   "sentences": 132978,
+   "tokens": 1298581
   }
  },
  "balanced": {
-  "documents": 180,
-  "tokens": 3658414,
+  "documents": 14735,
+  "tokens": 15098668,
   "category_tokens": {
-   "01_literature": 234999,
-   "02_news_media": 2184200,
-   "03_education_science": 5177,
-   "04_culture_history": 154935,
-   "06_web_articles": 1079103
+   "01_literature": 235013,
+   "02_news_media": 9033559,
+   "03_education_science": 5172,
+   "04_culture_history": 155062,
+   "06_web_articles": 5669862
   }
  }
 }

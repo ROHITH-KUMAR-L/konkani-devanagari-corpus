@@ -4,6 +4,8 @@ This document covers FR-P2-3 (word embeddings) and the embedding half of FR-P2-7
 
 > **Data.** Final corpus splits (`corpus-v1.0`, 22 Nov 2026): 8,461,056 training word tokens. Evaluation sets were drafted by Claude (AI) and **still need team verification**: `data/eval/word_similarity.tsv` (213 rated pairs) and `data/eval/analogies.tsv` (118 analogies in 13 categories).
 
+> **Refreshed 30 Nov 2026 (scale-up rerun).** Train is now 12,386,274 tokens. Current results: FastText 3–6 Spearman **0.469** (95% CI 0.36–0.58; was 0.466), analogies 39.8%; skip-gram 0.430 / 36.4%; CBOW 0.388 / 39.0%; GloVe 0.247 / 29.7%. Source: `results/phase2/embedding_eval.csv`. The tables below describe the 10.51M-token snapshot; FastText is still the best model.
+
 ## 1. How to run
 
 ```bash

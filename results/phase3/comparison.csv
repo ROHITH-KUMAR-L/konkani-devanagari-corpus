@@ -1,10 +1,10 @@
 model,unit,test_ppl_per_word,test_ppl_per_unit,test_bpc,test_ppl_per_word_invocab,test_ppl_per_word_oov_only
-mKN 3-gram,spm-unigram-16k,1261.56,219.37,1.7528,586.43,2951923860.43
-mKN 4-gram,spm-unigram-16k,1144.27,203.78,1.7289,533.63,2516468612.21
-mKN 5-gram,spm-unigram-16k,1121.33,200.69,1.7239,523.01,2459771484.9
-mKN 3-gram,"word (count>=2, OOV->UNK)",502.65,502.65,,585.68,
-mKN 4-gram,"word (count>=2, OOV->UNK)",484.23,484.23,,563.59,
-ffnn,spm-unigram-16k,5254.58,644.15,2.1031,2392.1,18336653920.95
-lstm,spm-unigram-16k,2620.38,380.93,1.9323,1212.39,6705547778.68
-transformer,spm-unigram-16k,3405.04,464.23,1.9966,1576.46,8605724218.96
-char_lstm,char (88),10223.43,4.81,2.2665,5025.76,8196822972.58
+mKN 3-gram,spm-unigram-16k,1055.84,201.29,1.6975,580.95,2347293868.11
+mKN 4-gram,spm-unigram-16k,922.06,181.55,1.6645,510.48,1762960363.32
+mKN 5-gram,spm-unigram-16k,894.47,177.39,1.6571,495.38,1694703519.92
+mKN 3-gram,"word (count>=2, OOV->UNK)",508.98,508.98,,568.6,
+mKN 4-gram,"word (count>=2, OOV->UNK)",481.36,481.36,,537.27,
+ffnn,spm-unigram-16k,5196.76,677.93,2.0861,2787.16,21601229336.93
+lstm,spm-unigram-16k,2583.26,398.0,1.9157,1413.95,6527646614.91
+transformer,spm-unigram-16k,3683.65,521.57,2.0022,1978.97,14694099569.85
+char_lstm,char (90),35060.38,5.86,2.5516,20156.18,26651624208.86
