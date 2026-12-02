@@ -94,6 +94,28 @@ textarea.deva-input { resize: vertical; min-height: 165px; }
 mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .entity sup { font: .6rem "Segoe UI", system-ui, sans-serif; color: var(--accent); margin-left: 2px; }
 .error { color: #8e3f2d; border: 1px solid #bc8f82; padding: 10px 14px; margin: 16px 0; }
+/* Project report page */
+.report-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.report-heading { margin: 64px 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.brief-point { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 28px; padding: 26px 0 30px; border-bottom: 1px solid var(--rule); max-width: 960px; }
+.brief-point .chapter { padding-top: 5px; }
+.brief-point h3, .extra-grid h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.asked { color: var(--muted); font-size: .9rem; }
+.done p, .done li { line-height: 1.7; }
+.done ul, .extra-grid ul, .remaining { padding-left: 1.2em; margin: 0 0 12px; }
+code { font: .85em "Noto Sans Mono", Consolas, monospace; background: color-mix(in srgb, var(--accent) 9%, transparent); padding: 1px 4px; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; margin: 6px 0 16px; }
+table { border-collapse: collapse; font-size: .86rem; min-width: 100%; }
+caption { text-align: left; color: var(--muted); font-size: .78rem; padding-bottom: 6px; }
+th, td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { border-bottom-color: var(--ink); font-weight: 700; }
+.report-figure { margin: 14px 0 6px; max-width: 620px; }
+.report-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+.report-figure figcaption { font-size: .77rem; color: var(--muted); margin-top: 6px; }
+.figure-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.extra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 34px; max-width: 1060px; margin-top: 24px; }
+.extra-grid section { border-top: 2px solid var(--ink); padding-top: 14px; font-size: .92rem; line-height: 1.65; }
+.remaining { max-width: 800px; margin-top: 22px; line-height: 1.8; }
 /* On-screen Konkani keyboard */
 .keyboard-toggle { position: fixed; z-index: 20; right: 20px; bottom: 20px; background: var(--ink); border: 1px solid var(--ink); color: #fff; padding: 10px 18px; min-height: 44px; font-size: .83rem; font-weight: 700; }
 .keyboard { position: fixed; z-index: 19; bottom: 0; left: 0; right: 0; max-height: 60vh; overflow: auto; background: var(--surface); border-top: 1px solid var(--ink); padding: 12px 20px 75px; }
@@ -122,4 +144,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
   .story section { display: block; }
   .tool-layout { display: flex; flex-direction: column; gap: 35px; }
   .tool-work, .tool-note { width: 100%; }
+  .report-figures { grid-template-columns: 1fr 1fr; }
+  .brief-point { display: block; }
+  .figure-pair { grid-template-columns: 1fr; }
 }

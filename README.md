@@ -30,7 +30,7 @@ A clean, documented, plain-text corpus of **Konkani written in Devanagari script
 
 | Phase | Status | Summary |
 |---|---|---|
-| **Phase 1:** corpus building and analysis | ✅ Done | Final run on all 573 e-paper issues: 10.51M clean tokens, splits 8.46M / 1.01M / 1.04M, held-out segmentation F1 0.990; tagged `corpus-v1.0`. Team checks of the AI-drafted gold sets still open |
+| **Phase 1:** corpus building and analysis | ✅ Done | After the 30 Nov scale-up: 15.35M clean tokens from 21,697 documents (573 e-paper issues + web corpora), splits 12.39M / 1.41M / 1.30M, held-out segmentation F1 0.990. First release (10.51M tokens) tagged `corpus-v1.0`. Point-by-point summary on the demo's Project report page. Team checks of the AI-drafted gold sets still open |
 | **Phase 2:** tokenisers, n-gram LMs, embeddings | 🟢 Done | Modified-KN 4-gram test perplexity 481; FastText best embeddings (ρ 0.47, 40% analogies). Test sets need team verification |
 | **Phase 3:** neural LMs, NER | 🟡 Started | LSTM / Transformer LMs (GPU-trained Transformer 806 vs subword KN 5-gram 894 per-word perplexity); NER guidelines, 300-sentence silver set, gazetteer and CRF baselines |
 

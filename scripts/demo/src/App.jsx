@@ -6,6 +6,7 @@
 //   <Result> then draws the reply for the active tool.
 // - Extras: Translate buttons (Sentences, Corpus search) and an on-screen Konkani keyboard.
 import React, { useEffect, useRef, useState } from "react";
+import Report from "./Report";
 
 // One entry per tool: menu name, menu group, page title, intro and the "About this tool" note.
 const TOOLS = [
@@ -124,12 +125,12 @@ function Overview({ go }) {
     <h1>A living record of Konkani</h1>
     <p className="standfirst">A corpus built from Goan newspapers, books, educational text and the web. Explore the language as it is written, then try the tools trained on it.</p>
     <div className="corpus-figures" aria-label="Corpus at a glance">
-      <div><strong>10.51 million words</strong><span>after cleaning</span></div>
-      <div><strong>1.11 million sentences</strong><span>ready to search</span></div>
-      <div><strong>613 documents</strong><span>across five domains</span></div>
+      <div><strong>15.35 million words</strong><span>after cleaning</span></div>
+      <div><strong>1.52 million sentences</strong><span>ready to search</span></div>
+      <div><strong>14,735 documents</strong><span>across five domains</span></div>
     </div>
     <div className="story">
-      <section><p className="chapter">01 / Collection</p><h2>From pages to text</h2><p>Much of the source material was never available as searchable Konkani text. The collection includes 573 issues of <i>भांगरभूंय</i>, literature, a textbook and Konkani Wikipedia. Newspaper pages and books were read with OCR before they could be cleaned or counted.</p></section>
+      <section><p className="chapter">01 / Collection</p><h2>From pages to text</h2><p>Much of the source material was never available as searchable Konkani text. The collection includes 573 issues of <i>भांगरभूंय</i>, literature, a textbook, Konkani Wikipedia and Konkani web text from Sangraha, FineWeb-2 and IndicMonoDoc. Newspaper pages and books were read with OCR before they could be cleaned or counted.</p></section>
       <section><p className="chapter">02 / Careful cleaning</p><h2>Keeping the language in focus</h2><p>Duplicate passages, OCR noise and text in other languages were removed in several passes. The final collection is split by document for training and evaluation, so the same source does not appear on both sides of a test.</p></section>
       <section><p className="chapter">03 / What comes next</p><h2>Tools you can try</h2><p>Search the corpus, split sentences and examine language checks. Then compare tokenisers, word neighbours, autocomplete, text generation and a baseline name finder. These are working research demos with their limitations shown alongside them.</p><button className="text-link" onClick={() => go("Corpus search")}>Start with corpus search <span aria-hidden="true">→</span></button></section>
     </div>
@@ -139,7 +140,7 @@ function Overview({ go }) {
 
 export default function App() {
   const [active, setActive] = useState(() => {
-    try { const saved = localStorage.getItem("demo-tool"); return TOOLS.some(t => t.name === saved) ? saved : "Overview"; }
+    try { const saved = localStorage.getItem("demo-tool"); return TOOLS.some(t => t.name === saved) || saved === "Project report" ? saved : "Overview"; }
     catch { return "Overview"; }
   });
   const [values, setValues] = useState(INITIAL);
@@ -270,8 +271,8 @@ export default function App() {
   // Page layout: header, side menu, then the Overview or the active tool page, then the keyboard.
   return <div className="app">
     <header className="masthead"><button className="brand" onClick={() => go("Overview")} aria-label="Konkani NLP overview"><span className="monogram" lang="kok">कों</span><span><strong>Konkani NLP</strong><small>Corpus & language tools</small></span></button><span className="local-note">Local demo <span aria-hidden="true">·</span> your text stays on this computer</span></header>
-    <div className="layout"><nav className="site-nav" aria-label="Explore the project"><div className="nav-group"><p>Project</p><button className={active === "Overview" ? "selected" : ""} aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}>Overview</button></div>{["Read the corpus", "Explore the models"].map(group => <div className="nav-group" key={group}><p>{group}</p>{TOOLS.filter(t => t.group === group).map(t => <button key={t.name} className={active === t.name ? "selected" : ""} aria-current={active === t.name ? "page" : undefined} onClick={() => go(t.name)}>{t.name}</button>)}</div>)}</nav>
-      <main id="main">{active === "Overview" ? <Overview go={go} /> : <div className="tool-page" key={active}>
+    <div className="layout"><nav className="site-nav" aria-label="Explore the project"><div className="nav-group"><p>Project</p><button className={active === "Overview" ? "selected" : ""} aria-current={active === "Overview" ? "page" : undefined} onClick={() => go("Overview")}>Overview</button><button className={active === "Project report" ? "selected" : ""} aria-current={active === "Project report" ? "page" : undefined} onClick={() => go("Project report")}>Project report</button></div>{["Read the corpus", "Explore the models"].map(group => <div className="nav-group" key={group}><p>{group}</p>{TOOLS.filter(t => t.group === group).map(t => <button key={t.name} className={active === t.name ? "selected" : ""} aria-current={active === t.name ? "page" : undefined} onClick={() => go(t.name)}>{t.name}</button>)}</div>)}</nav>
+      <main id="main">{active === "Overview" ? <Overview go={go} /> : active === "Project report" ? <Report /> : <div className="tool-page" key={active}>
         <p className="eyebrow">{current.group}</p><h1>{current.title}</h1><p className="standfirst">{current.intro}</p>
         <div className="tool-layout"><div className="tool-work"><div className="workspace">{controls()}</div>{busy[id] && <p role="status" className="detail">Working… the first run may load a model.</p>}{errors[id] && <p role="alert" className="error">{errors[id]}</p>}<Result id={id} data={outputs[id]} translations={translations[id]} translationModel={translationModel} onSelect={pickWord} /></div><aside className="tool-note"><h2>About this tool</h2><p>{current.detail}</p>{id === "lang" && <p>“Konkani” means this paragraph passed the corpus filter with Konkani markers. “Uncertain” means it passed without language markers. A passed result is not proof that every word is Konkani.</p>}</aside></div>
       </div>}</main></div>

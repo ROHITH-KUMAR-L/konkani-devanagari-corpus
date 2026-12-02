@@ -21,7 +21,7 @@ afterEach(() => {
 test("opens with the corpus story and offers every live tool without phase navigation", () => {
   render(<App />);
   expect(screen.getByRole("heading", { name: /a living record of konkani/i })).toBeTruthy();
-  expect(screen.getByText(/10.51 million words/i)).toBeTruthy();
+  expect(screen.getByText(/15.35 million words/i)).toBeTruthy();
   for (const name of ["Language check", "Sentences", "Corpus search", "Tokenisers", "Autocomplete", "Similar words", "Generate", "Names (NER)"]) {
     expect(screen.getByRole("button", { name })).toBeTruthy();
   }
@@ -29,6 +29,16 @@ test("opens with the corpus story and offers every live tool without phase navig
   expect(screen.queryByRole("button", { name: "Konkani keyboard" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Language check" }));
   expect(screen.getByRole("button", { name: "Konkani keyboard" })).toBeTruthy();
+});
+
+test("project report lists every Phase 1 point, the extra work and what is left", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Project report" }));
+  expect(screen.getByRole("heading", { name: /phase 1, point by point/i })).toBeTruthy();
+  for (let n = 1; n <= 10; n++) expect(screen.getByText(`Point ${n}`)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /done beyond the phase 1 brief/i })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /remaining work/i })).toBeTruthy();
+  expect(screen.getAllByText("15,350,444").length).toBeGreaterThan(0);
 });
 
 test("labels a rejected Marathi result Non-Konkani without losing its diagnostic", async () => {
