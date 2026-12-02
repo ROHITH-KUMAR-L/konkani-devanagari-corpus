@@ -94,6 +94,38 @@ textarea.deva-input { resize: vertical; min-height: 165px; }
 mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .entity sup { font: .6rem "Segoe UI", system-ui, sans-serif; color: var(--accent); margin-left: 2px; }
 .error { color: #8e3f2d; border: 1px solid #bc8f82; padding: 10px 14px; margin: 16px 0; }
+/* Architecture page: a guided pipeline with two model branches and the demo runtime. */
+.architecture-page h1 { max-width: 17ch; font-size: clamp(2.4rem, 4.3vw, 4.2rem); }
+.architecture-section { max-width: 980px; margin-top: 54px; }
+.architecture-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
+.architecture-section-heading .chapter { margin-bottom: 8px; }
+.architecture-section-heading h2 { margin: 0; }
+.architecture-status { flex: none; border: 1px solid var(--accent); padding: 5px 9px; color: var(--accent); font-size: .72rem; font-weight: 700; }
+.architecture-pipeline { list-style: none; padding: 20px 0 0; margin: 0; }
+.architecture-step { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding-bottom: 14px; }
+.architecture-step:not(:last-child)::before { position: absolute; content: ""; left: 19px; top: 38px; bottom: -1px; width: 1px; background: var(--rule); }
+.architecture-step-number { z-index: 1; display: grid; place-items: center; width: 39px; height: 39px; border: 1px solid var(--accent); background: var(--paper); color: var(--accent); font: 700 .76rem "Noto Sans Mono", Consolas, monospace; }
+.architecture-node { min-width: 0; padding: 13px 17px 14px; border-left: 3px solid var(--accent); background: var(--surface); }
+.architecture-node-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.architecture-node h3, .architecture-branch h3, .architecture-demo-flow h3 { margin: 0; font-size: 1rem; }
+.architecture-node-heading > span { color: var(--accent); font-size: .75rem; font-weight: 700; overflow-wrap: anywhere; }
+.architecture-node p { max-width: 75ch; margin: 5px 0 0; color: var(--muted); font-size: .87rem; line-height: 1.65; }
+.architecture-note { max-width: 85ch; margin: 13px 0 0; padding-left: 13px; border-left: 2px solid #b67a43; color: var(--muted); font-size: .82rem; line-height: 1.7; }
+.architecture-branches { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 24px; }
+.architecture-branches::before { position: absolute; content: ""; top: 0; left: 25%; right: 25%; height: 1px; background: var(--rule); }
+.architecture-branches::after { position: absolute; content: ""; top: 0; left: 50%; width: 1px; height: 12px; background: var(--rule); }
+.architecture-branch { position: relative; padding: 17px 19px 18px; border-top: 3px solid var(--accent); background: var(--surface); }
+.architecture-branch::before { position: absolute; content: ""; top: -25px; left: 50%; width: 1px; height: 22px; background: var(--rule); }
+.architecture-branch.phase-three { border-top-color: #b67a43; }
+.architecture-branch-label { margin: 0 0 8px; color: var(--accent); font-size: .69rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.phase-three .architecture-branch-label { color: #8b562b; }
+.architecture-branch ul { margin: 12px 0; padding-left: 18px; color: var(--muted); font-size: .85rem; line-height: 1.7; }
+.architecture-result { margin: 14px 0 0; padding-top: 11px; border-top: 1px solid var(--rule); color: var(--ink); font-size: .8rem; line-height: 1.65; }
+.architecture-demo-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding-top: 24px; }
+.architecture-demo-flow > div { position: relative; min-width: 0; padding: 14px 15px; border-top: 2px solid var(--ink); background: var(--surface); }
+.architecture-demo-flow > div:not(:last-child)::after { position: absolute; content: ""; z-index: 1; top: 24px; right: -21px; width: 13px; height: 13px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent); transform: rotate(45deg); }
+.architecture-demo-flow > div > span { display: block; margin-bottom: 10px; color: var(--accent); font: 700 .7rem "Noto Sans Mono", Consolas, monospace; }
+.architecture-demo-flow p { margin: 6px 0 0; color: var(--muted); font-size: .83rem; line-height: 1.65; }
 /* Project report page */
 .report-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .report-heading { margin: 64px 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
@@ -149,4 +181,18 @@ th { border-bottom-color: var(--ink); font-weight: 700; }
   .report-figures { grid-template-columns: 1fr 1fr; }
   .brief-point { display: block; }
   .figure-pair { grid-template-columns: 1fr; }
+  .architecture-section { margin-top: 40px; }
+  .architecture-section-heading { align-items: start; }
+  .architecture-section-heading h2 { font-size: 1.45rem; }
+  .architecture-status { font-size: .66rem; }
+  .architecture-step { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+  .architecture-step-number { width: 32px; height: 32px; }
+  .architecture-step:not(:last-child)::before { left: 15px; top: 31px; }
+  .architecture-node { padding: 12px 13px; }
+  .architecture-branches { grid-template-columns: 1fr; gap: 24px; padding-left: 15px; }
+  .architecture-branches::before { left: 0; right: auto; top: 0; bottom: 8px; width: 1px; height: auto; }
+  .architecture-branches::after { display: none; }
+  .architecture-branch::before { top: 20px; left: -16px; width: 15px; height: 1px; }
+  .architecture-demo-flow { grid-template-columns: 1fr; gap: 20px; padding-left: 15px; }
+  .architecture-demo-flow > div:not(:last-child)::after { top: auto; right: auto; bottom: -15px; left: 17px; width: 10px; height: 10px; transform: rotate(135deg); }
 }

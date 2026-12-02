@@ -41,6 +41,17 @@ test("project report lists every Phase 1 point, the extra work and what is left"
   expect(screen.getAllByText("15,350,444").length).toBeGreaterThan(0);
 });
 
+test("architecture tab explains the corpus pipeline, model branches and demo flow", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Architecture" }));
+  expect(screen.getByRole("heading", { name: /from source text to language tools/i })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /build the data foundation/i })).toBeTruthy();
+  expect(screen.getByText("Remove duplicates")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /two research branches use the same splits/i })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /connect the research to something you can use/i })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Architecture" }).getAttribute("aria-current")).toBe("page");
+});
+
 test("labels a rejected Marathi result Non-Konkani without losing its diagnostic", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true,
