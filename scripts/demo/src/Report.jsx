@@ -170,6 +170,20 @@ export default function Report() {
       </ul></section>
     </div>
 
+    <h2 className="report-heading">Evidence behind key decisions</h2>
+    <p className="detail">These figures come from the latest scale-up results. They show what the experiments support, plus the limits to keep in mind.</p>
+    <Table caption="Test results translated into project decisions" rows={[
+      ["Test and result", "What it supports", "Caveat"],
+      ["OCR: book CER 4.77%, WER 17.86%; selected e-paper sample CER 1.06%, WER 4.43%.", "OCR text is usable for corpus work, but needs quality checks and cleaning.", "The book uses LDC-IL typed reference; the e-paper reference was AI-transcribed and covers 902 words, so these rates are not directly comparable."],
+      ["Corpus audit: 1.0% non-Konkani in a 200-paragraph sample. Segmentation: held-out F1 0.990 on 310 boundaries.", "The language filter and sentence rules are promising enough to build the model splits.", "Both audit and segmentation labels were AI-drafted; team verification is still needed."],
+      ["Word vocabulary misses 3.18% of test tokens. BPE-32k has 1.24 pieces per word and zero unknown pieces on test.", "Subword units handle unseen forms better than whole-word vocabularies; BPE-32k is the least-splitting tested option.", "Fertility measures sequence length, not downstream model quality. The neural LMs use Unigram-16k."],
+      ["Word test PPL: mKN 4-gram 481; KN 485; Katz 566; add-k 31,988; Laplace 116,997.", "Modified Kneser-Ney is the strongest tested word n-gram baseline; additive smoothing performs poorly here.", "Word models map OOV words to one <UNK> token, making their PPL optimistic for unseen spellings."],
+      ["With vocabulary fixed, trigram PPL falls from 1,373 at 10% of train data to 509 at 100%.", "More training text still improves the n-gram model; the curve has not flattened.", "The subsets follow document order and are not domain-balanced."],
+      ["FastText: similarity Spearman ρ 0.469 and analogy accuracy 39.8%; skip-gram ρ 0.430 and 36.4%.", "FastText is the best overall embedding choice in these evaluations, especially for inflected and noisy forms.", "The test sets contain 213 similarity pairs and 118 analogies; they were AI-drafted and need human review."],
+      ["Extended neural LM per-word PPL: Transformer 806; subword mKN 5-gram 894; LSTM 981.", "The trained Transformer is the strongest tested language model on the shared subword setup.", "This is the GPU-trained run. Do not compare directly with the word mKN 4-gram PPL of 481, which predicts a different unknown-word event."],
+      ["NER gazetteer baseline: F1 0.494, precision 0.786, recall 0.361.", "The baseline can help pre-annotate names, but improving recall needs more labelled examples.", "Scores use an AI-generated silver test set, not human-verified gold labels; treat them as provisional."]
+    ]} />
+
     <h2 className="report-heading">Remaining work</h2>
     <ul className="remaining">
       <li><b>Gold NER data.</b> Hand-label about 2,000 sentences across the four of us and measure agreement (Cohen's κ).</li>

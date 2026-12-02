@@ -52,6 +52,15 @@ test("architecture tab explains the corpus pipeline, model branches and demo flo
   expect(screen.getByRole("button", { name: "Architecture" }).getAttribute("aria-current")).toBe("page");
 });
 
+test("project report connects current test results to decisions and caveats", () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Project report" }));
+  expect(screen.getByRole("heading", { name: /evidence behind key decisions/i })).toBeTruthy();
+  expect(screen.getByText(/BPE-32k has 1.24 pieces per word/)).toBeTruthy();
+  expect(screen.getByText(/FastText: similarity Spearman/)).toBeTruthy();
+  expect(screen.getByText(/AI-generated silver test set/)).toBeTruthy();
+});
+
 test("labels a rejected Marathi result Non-Konkani without losing its diagnostic", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true,
