@@ -123,7 +123,9 @@ th { border-bottom-color: var(--ink); font-weight: 700; }
 .key-row { padding: 7px 0; border-bottom: 1px solid var(--rule); }
 .key-row > span { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: .65rem; margin-bottom: 5px; }
 .key-row button, .keyboard-suggestions button { border: 1px solid var(--rule); background: var(--paper); color: var(--ink); min-width: 40px; min-height: 42px; padding: 5px 10px; }
-.keyboard-suggestions { padding-bottom: 8px; }
+.keyboard-suggestions { padding-bottom: 8px; align-items: center; min-height: 50px; }
+.keyboard-suggestions > span { color: var(--accent); text-transform: uppercase; letter-spacing: .1em; font-size: .65rem; font-weight: 700; margin-right: 6px; }
+.keyboard-suggestions > small { color: var(--muted); font-size: .78rem; }
 /* Narrow screens: the menu becomes a top bar, then columns stack */
 @media (max-width: 900px) {
   .layout { display: block; }
