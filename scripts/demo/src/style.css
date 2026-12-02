@@ -144,6 +144,7 @@ th { border-bottom-color: var(--ink); font-weight: 700; }
 .report-figure { margin: 14px 0 6px; max-width: 620px; }
 .report-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
 .report-figure figcaption { font-size: .77rem; color: var(--muted); margin-top: 6px; }
+.report-figure figcaption span { display: block; }
 .figure-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .extra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 34px; max-width: 1060px; margin-top: 24px; }
 .extra-grid section { border-top: 2px solid var(--ink); padding-top: 14px; font-size: .92rem; line-height: 1.65; }

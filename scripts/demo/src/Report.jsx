@@ -14,8 +14,8 @@ function Table({ rows, caption }) {
   return <div className="table-wrap"><table>{caption && <caption>{caption}</caption>}<thead><tr>{head.map((c, i) => <th key={i}>{c}</th>)}</tr></thead><tbody>{body.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
 }
 
-function Figure({ src, alt, caption }) {
-  return <figure className="report-figure"><img src={src} alt={alt} loading="lazy" /><figcaption>{caption}</figcaption></figure>;
+function Figure({ src, alt, summary, meaning }) {
+  return <figure className="report-figure"><img src={src} alt={alt} loading="lazy" /><figcaption><span>{summary}</span><span>{meaning}</span></figcaption></figure>;
 }
 
 // One point of the Phase 1 brief: what was asked, what we did, and the evidence.
@@ -77,7 +77,7 @@ export default function Report() {
         ["Most frequent words", "<NUM> 459,954 · आनी 346,263 · ह्या 122,791 · आसा 103,428 · खातीर 97,079"]
       ]} />
       <p>The full frequency-sorted list is in <code>results/word_frequencies.csv</code>.</p>
-      <Figure src={zipfPlot} alt="Zipf plot: word frequency against rank on log scales" caption="Zipf plot. The slope is −1.023, close to the classic −1." />
+      <Figure src={zipfPlot} alt="Zipf plot: word frequency against rank on log scales" summary="Word frequency by rank (fitted slope −1.023)." meaning="A few words dominate; most occur rarely." />
     </Point>
 
     <Point n="5" title="Coverage analysis" asked="How many types are needed for 10%, 25%, 50%, 90%, 95% coverage.">
@@ -87,7 +87,7 @@ export default function Report() {
         ["10%", "13", "0.002%"], ["25%", "132", "0.02%"], ["50%", "1,095", "0.17%"],
         ["75%", "8,014", "1.2%"], ["90%", "49,114", "7.5%"], ["95%", "143,459", "21.8%"], ["99%", "503,962", "76.7%"]
       ]} />
-      <Figure src={coveragePlot} alt="Coverage curve: share of tokens covered against number of types" caption="Coverage curve. Coverage per domain is also in results/coverage_analysis.csv." />
+      <Figure src={coveragePlot} alt="Coverage curve: share of tokens covered against number of types" summary="Token share covered by the most frequent word types." meaning="The flat tail shows that many rare types add only small coverage gains." />
     </Point>
 
     <Point n="6" title="Observations and inferences" asked="Make critical observations yourself and draw inferences.">
@@ -99,7 +99,7 @@ export default function Report() {
         <li>The most common OCR error is a dropped anusvara (ं). We measured OCR errors against reference text instead of guessing (see below).</li>
       </ul>
       <p>All observations, per iteration, are written up in <code>docs/report.md</code> and <code>docs/data_cleaning_log.md</code>.</p>
-      <Figure src={heapsPlot} alt="Heaps plot: vocabulary size against corpus size" caption="Heaps' law: V = 6.53 · N^0.705." />
+      <Figure src={heapsPlot} alt="Heaps plot: vocabulary size against corpus size" summary="Distinct word types discovered as corpus tokens accumulate." meaning="The rising curve shows that more text still adds vocabulary." />
     </Point>
 
     <Point n="7" title="Clean and repeat" asked="Deal with punctuation, special characters, other languages, spelling errors and numbers, then repeat the analysis.">
@@ -129,8 +129,8 @@ export default function Report() {
       <p>Sentences: mean 10.08 words, median 8, 95% are 24 words or shorter. Web text has the longest sentences (mean 11.55), literature the shortest (6.91).</p>
       <p>Words: mean 5.68 characters, or 3.04 written syllables (aksharas), counted over running text.</p>
       <div className="figure-pair">
-        <Figure src={sentencePlot} alt="Histogram of sentence lengths in words" caption="Sentence lengths." />
-        <Figure src={wordPlot} alt="Histogram of word lengths in characters and aksharas" caption="Word lengths." />
+        <Figure src={sentencePlot} alt="Histogram of sentence lengths in words" summary="Sentence token counts compared across source domains." meaning="The curves compare distribution shapes, not corpus sizes." />
+        <Figure src={wordPlot} alt="Histogram of word lengths in characters and aksharas" summary="Word lengths measured in code points and written aksharas." meaning="Token-weighted bars count occurrences; type-weighted bars count each spelling once." />
       </div>
     </Point>
 

@@ -39,6 +39,10 @@ test("project report lists every Phase 1 point, the extra work and what is left"
   expect(screen.getByRole("heading", { name: /done beyond the phase 1 brief/i })).toBeTruthy();
   expect(screen.getByRole("heading", { name: /remaining work/i })).toBeTruthy();
   expect(screen.getAllByText("15,350,444").length).toBeGreaterThan(0);
+  expect(screen.getByText("A few words dominate; most occur rarely.")).toBeTruthy();
+  expect(screen.getByText("The rising curve shows that more text still adds vocabulary.")).toBeTruthy();
+  expect(screen.getByText("The curves compare distribution shapes, not corpus sizes.")).toBeTruthy();
+  expect(screen.getByText("Token-weighted bars count occurrences; type-weighted bars count each spelling once.")).toBeTruthy();
 });
 
 test("architecture tab explains the corpus pipeline, model branches and demo flow", () => {
