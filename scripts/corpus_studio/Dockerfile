@@ -19,9 +19,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /workspace
 COPY scripts/corpus_studio/requirements.txt ./scripts/corpus_studio/requirements.txt
 RUN pip install --no-cache-dir -r scripts/corpus_studio/requirements.txt
-COPY scripts/corpus_studio/server.py ./scripts/corpus_studio/server.py
+COPY scripts/corpus_studio/server.py scripts/corpus_studio/nlp_features.py ./scripts/corpus_studio/
 COPY scripts/corpus_utils.py scripts/clean_text.py scripts/validate_konkani.py \
      scripts/segment_sentences.py ./scripts/
+COPY scripts/phase2 ./scripts/phase2
+COPY scripts/phase3 ./scripts/phase3
 COPY --from=web-build /workspace/scripts/corpus_studio/dist ./scripts/corpus_studio/dist
 EXPOSE 8080
 CMD ["python", "scripts/corpus_studio/server.py"]

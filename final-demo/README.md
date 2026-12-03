@@ -1,11 +1,13 @@
 # Corpus Studio Demo Inputs
 
-These are short, original demonstration inputs, not excerpts from the copyrighted corpus.
+These are multi-paragraph, original demonstration documents (not excerpts from the copyrighted corpus) designed to test every path in Konkani Corpus Studio:
 
-- `konkani_sample.txt`: paste or upload as text.
-- `konkani_scan.png`, `konkani_photo.jpg`, and `konkani_large_text.png`: direct image OCR inputs, including large type.
-- `konkani_scan.pdf` and `konkani_large.pdf`: one-page and two-page image-only PDFs for OCR.
-- `konkani_text_layer.pdf`: selectable-text PDF for the text-layer path.
+- `konkani_sample.txt`: 8-paragraph Konkani text file including one Marathi comparison paragraph and one copyright/page-number line to exercise cleaning and language-flag review.
+- `konkani_scan.png` and `konkani_photo.jpg`: full-page multi-paragraph Konkani scans for direct image OCR.
+- `konkani_large_text.png`: dense multi-section Konkani document image (`2200×3200`).
+- `konkani_scan.pdf`: 3-page image-only PDF for multi-page OCR.
+- `konkani_large.pdf`: 6-page multi-section image-only PDF for larger OCR runs.
+- `konkani_text_layer.pdf`: 4-page selectable-text PDF exercising the direct PDF text-layer path.
 
 Run the generator if the scan files are missing or need to be recreated:
 

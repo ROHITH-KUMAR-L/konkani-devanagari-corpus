@@ -15,13 +15,16 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-for folder in ("scripts", "scripts/phase2", "scripts/phase3"):
-    sys.path.insert(0, str(ROOT / folder))
+for folder in ("scripts", "scripts/phase2", "scripts/phase3", "scripts/corpus_studio"):
+    p = str(ROOT / folder)
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 from corpus_utils import NUM, aksharas, devanagari_ratio, tokenize  # noqa: E402
 from clean_text import clean_doc, normalise  # noqa: E402
 from segment_sentences import split_sentences  # noqa: E402
 from validate_konkani import judge  # noqa: E402
+import nlp_features as nf  # noqa: E402
 
 DIST = Path(__file__).with_name("dist")
 ASSET_ROOT = Path(os.environ.get("CORPUS_STUDIO_ASSET_ROOT", ROOT)).resolve()
@@ -84,18 +87,28 @@ def prepare_text(text, source="Pasted text"):
     }
 
 
+def _tesseract_executable():
+    cmd = os.environ.get("TESSERACT_CMD", "tesseract")
+    return shutil.which(cmd) or (cmd if Path(cmd).is_file() else None)
+
+
 def ocr_image(image, description):
     import pytesseract
 
-    if not shutil.which(os.environ.get("TESSERACT_CMD", "tesseract")):
+    cmd = _tesseract_executable()
+    if not cmd:
         raise RuntimeError("Tesseract is unavailable; install Tesseract with Marathi and Hindi data")
-    languages = set(pytesseract.get_languages(config=""))
+    pytesseract.pytesseract.tesseract_cmd = cmd
+    try:
+        languages = set(pytesseract.get_languages(config=""))
+    except (RuntimeError, pytesseract.TesseractError, OSError) as error:
+        raise RuntimeError("Tesseract failed to list installed languages") from error
     if not {"mar", "hin"}.issubset(languages):
         raise RuntimeError("Tesseract needs both Marathi (mar) and Hindi (hin) language data")
     try:
         return pytesseract.image_to_string(image, lang="mar+hin", config="--psm 3", timeout=40)
-    except RuntimeError as error:
-        raise RuntimeError(f"OCR timed out while processing {description}") from error
+    except (RuntimeError, pytesseract.TesseractError) as error:
+        raise RuntimeError(f"OCR failed while processing {description}") from error
 
 
 def extract_pdf(raw, source="Uploaded PDF"):
@@ -120,13 +133,16 @@ def extract_pdf(raw, source="Uploaded PDF"):
         for page_number, page in enumerate(document, 1):
             layer = page.get_text()
             ratio, deva_count = devanagari_ratio(layer)
-            if ratio >= 0.5 and deva_count >= 200:
+            if "\ufffd" not in layer and ratio >= 0.5 and deva_count >= 200:
                 text, method = layer, "PDF text layer"
             else:
                 from PIL import Image
 
+                area = page.rect.width * page.rect.height
+                if page.rect.width <= 0 or page.rect.height <= 0 or area <= 0:
+                    raise ValueError(f"PDF page {page_number} has invalid dimensions")
                 scale = min(MAX_OCR_DPI / 72,
-                            (MAX_PAGE_PIXELS * 0.95 / (page.rect.width * page.rect.height)) ** 0.5)
+                            (MAX_PAGE_PIXELS * 0.95 / area) ** 0.5)
                 if scale * 72 < MIN_OCR_DPI:
                     raise ValueError(f"PDF page {page_number} is too large to OCR safely")
                 pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale),
@@ -153,6 +169,8 @@ def extract_image(raw, source="Uploaded image"):
 
     try:
         image = Image.open(BytesIO(raw))
+    except Image.DecompressionBombError as error:
+        raise ValueError("image dimensions exceed the safe OCR limit") from error
     except (UnidentifiedImageError, OSError) as error:
         raise ValueError("could not read this image") from error
     with image:
@@ -190,70 +208,69 @@ def analyze_paragraphs(paragraphs):
                 "tokens": len(tokenize(sentence)),
                 "aksharas": [{"word": word, "parts": aksharas(word)} for word in words[:12]],
             })
+    sent_texts = [s["text"] for s in sentences]
+    try:
+        fluencies = nf.score_sentences_fluency(sent_texts)
+    except Exception:
+        fluencies = [None] * len(sent_texts)
+    try:
+        ner_res = nf.tag_ner_sentences(sent_texts, method="rules")
+        ner_items = ner_res["sentences"]
+    except Exception:
+        ner_items = [None] * len(sent_texts)
+    for s, fl, ner in zip(sentences, fluencies, ner_items):
+        s["fluency"] = fl
+        if ner is not None:
+            s["ner_tokens"] = ner["tokens"]
+            s["ner_spans"] = ner["spans"]
     return {"sentences": sentences, "sentence_count": len(sentences),
             "token_count": sum(sentence["tokens"] for sentence in sentences)}
 
 
-@lru_cache(maxsize=1)
 def frequency_index():
-    if not FREQUENCIES.exists():
-        return {}
-    with FREQUENCIES.open(encoding="utf-8", newline="") as handle:
-        return {row["type"]: {"rank": int(row["rank"]), "count": int(row["freq"])}
-                for row in csv.DictReader(handle)}
+    return nf.frequency_index()
 
 
-@lru_cache(maxsize=4)
 def sentencepiece_model(name):
-    import sentencepiece
-
-    allowed = {"spm_bpe_32000", "spm_unigram_16000"}
-    if name not in allowed:
-        raise ValueError("unsupported tokenizer")
-    path = MODELS / f"{name}.model"
-    if not path.is_file():
-        return None
-    return sentencepiece.SentencePieceProcessor(model_file=str(path))
+    return nf.sentencepiece_model(name)
 
 
-@lru_cache(maxsize=1)
 def fasttext_model():
-    from gensim.models import KeyedVectors
-
-    path = MODELS / ("ft25.kv" if (MODELS / "ft25.kv").is_file() else "ft.kv")
-    return KeyedVectors.load(str(path)) if path.is_file() else None
+    return nf.fasttext_model()
 
 
-def lookup_word(word):
-    if not isinstance(word, str) or not word.strip() or len(word) > 80 or "\n" in word:
-        raise ValueError("enter one word (up to 80 characters)")
-    word = word.strip()
-    result = {"word": word, "frequency": frequency_index().get(word)}
-    pieces = {}
-    for name in ("spm_bpe_32000", "spm_unigram_16000"):
-        model = sentencepiece_model(name)
-        if model:
-            pieces[name] = model.encode(word, out_type=str)
-    result["pieces"] = pieces
-    vectors = fasttext_model()
-    if vectors:
-        try:
-            result["neighbours"] = [{"word": w, "similarity": round(float(score), 3)}
-                                     for w, score in vectors.most_similar(word, topn=6)]
-        except KeyError:
-            result["neighbours"] = []
-    else:
-        result["neighbours"] = []
-    return result
+def trigram_model():
+    return nf.trigram_model()
+
+
+def complete_text(text, k=10):
+    return nf.complete_text(text, max_chars=MAX_TEXT_CHARS, k=k)
+
+
+def lookup_word(word, model="ft25"):
+    return nf.lookup_word_full(word, model_name=model)
+
+
+def _ocr_available():
+    cmd = _tesseract_executable()
+    if not cmd:
+        return False
+    try:
+        import pytesseract
+        pytesseract.pytesseract.tesseract_cmd = cmd
+        return {"mar", "hin"}.issubset(set(pytesseract.get_languages(config="")))
+    except Exception:
+        return False
 
 
 def status():
     return {
-        "ocr": shutil.which(os.environ.get("TESSERACT_CMD", "tesseract")) is not None,
+        "ocr": _ocr_available(),
         "corpus_statistics": FREQUENCIES.is_file(),
         "fasttext": (MODELS / "ft25.kv").is_file() or (MODELS / "ft.kv").is_file(),
         "tokenizers": (MODELS / "spm_bpe_32000.model").is_file() and
                       (MODELS / "spm_unigram_16000.model").is_file(),
+        **nf.extended_status(),
     }
 
 
@@ -273,19 +290,28 @@ def origin_allowed(origin, configured=None, host=None, scheme="http"):
     return origin.rstrip("/") in allowed
 
 
+def _handler_origin_allowed(handler):
+    forwarded_proto = handler.headers.get("X-Forwarded-Proto", "http").split(",", 1)[0].strip()
+    return origin_allowed(handler.headers.get("Origin"), host=handler.headers.get("Host"), scheme=forwarded_proto)
+
+
 def send_json(handler, code, payload):
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    handler.send_response(code)
-    handler.send_header("Content-Type", "application/json; charset=utf-8")
-    handler.send_header("Content-Length", str(len(body)))
-    handler.send_header("Cache-Control", "no-store")
-    handler.send_header("X-Content-Type-Options", "nosniff")
-    origin = handler.headers.get("Origin")
-    if origin and origin_allowed(origin):
-        handler.send_header("Access-Control-Allow-Origin", origin)
-        handler.send_header("Vary", "Origin")
-    handler.end_headers()
-    handler.wfile.write(body)
+    try:
+        handler.send_response(code)
+        handler.send_header("Content-Type", "application/json; charset=utf-8")
+        handler.send_header("Content-Length", str(len(body)))
+        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("X-Content-Type-Options", "nosniff")
+        origin = handler.headers.get("Origin")
+        if origin and _handler_origin_allowed(handler):
+            handler.send_header("Access-Control-Allow-Origin", origin)
+            handler.send_header("Vary", "Origin")
+        handler.end_headers()
+        if handler.command != "HEAD":
+            handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError):
+        pass
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -312,13 +338,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(503, "Studio build missing; run npm run build")
         body = path.read_bytes()
         content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache" if path.name == "index.html" else "public, max-age=31536000, immutable")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        self.wfile.write(body)
+        if content_type.startswith("text/") or content_type in ("application/javascript", "application/json", "image/svg+xml"):
+            content_type += "; charset=utf-8"
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache" if path.name == "index.html" else "public, max-age=31536000, immutable")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    do_HEAD = do_GET
 
     def do_POST(self):
         if not self._origin_allowed():
@@ -326,8 +360,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
+            self.close_connection = True
             return send_json(self, 400, {"error": "invalid Content-Length"})
         if length < 0 or length > MAX_BODY:
+            self.close_connection = True
             return send_json(self, 413, {"error": "request body is too large"})
         if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
             return send_json(self, 415, {"error": "send JSON requests"})
@@ -359,8 +395,27 @@ class Handler(BaseHTTPRequestHandler):
                     result = prepare_text(payload.get("text"), payload.get("filename", "Pasted text"))
             elif route == "/api/analyze":
                 result = analyze_paragraphs(payload.get("paragraphs"))
+            elif route == "/api/proofread":
+                result = nf.proofread_paragraphs(payload.get("paragraphs"))
+            elif route == "/api/ner":
+                result = nf.tag_ner_sentences(payload.get("sentences"), payload.get("method", "rules"))
             elif route == "/api/lookup":
-                result = lookup_word(payload.get("word"))
+                result = lookup_word(payload.get("word"), payload.get("model", "ft25"))
+            elif route == "/api/analogy":
+                result = nf.solve_analogy(payload.get("a"), payload.get("b"), payload.get("c"),
+                                          payload.get("model", "ft25"))
+            elif route == "/api/tokenize_sentence":
+                result = nf.compare_tokenizers(payload.get("text"))
+            elif route == "/api/complete":
+                result = complete_text(payload.get("text"))
+            elif route == "/api/generate":
+                result = nf.generate_continuations(
+                    payload.get("prompt"),
+                    model_kind=payload.get("model", "transformer"),
+                    temperature=payload.get("temperature", 0.8),
+                )
+            elif route == "/api/translate":
+                result = nf.translate_sentences(payload.get("sentences"))
             else:
                 return send_json(self, 404, {"error": "unknown endpoint"})
             return send_json(self, 200, result)
@@ -376,15 +431,14 @@ class Handler(BaseHTTPRequestHandler):
         log.info("%s %s", self.address_string(), fmt % args)
 
     def _origin_allowed(self):
-        forwarded_proto = self.headers.get("X-Forwarded-Proto", "http").split(",", 1)[0].strip()
-        return origin_allowed(self.headers.get("Origin"), host=self.headers.get("Host"), scheme=forwarded_proto)
+        return _handler_origin_allowed(self)
 
     def do_OPTIONS(self):
         if not self._origin_allowed():
             return send_json(self, 403, {"error": "origin is not allowed"})
         self.send_response(204)
         origin = self.headers.get("Origin")
-        if origin and origin_allowed(origin):
+        if origin and self._origin_allowed():
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

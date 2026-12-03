@@ -78,6 +78,102 @@ class CorpusStudioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "character limit"):
             prepare_text("x" * 300_001)
 
+    def test_rejects_multiword_lookup(self):
+        from server import lookup_word
+        with self.assertRaisesRegex(ValueError, "one word"):
+            lookup_word("आनी घर")
+
+    def test_complete_text_returns_suggestions_and_prefix(self):
+        from server import complete_text
+        res = complete_text("हांव आ")
+        self.assertEqual(res["prefix"], "आ")
+        self.assertIsInstance(res["suggestions"], list)
+        self.assertTrue(all(s["word"].startswith("आ") for s in res["suggestions"]))
+
+    def test_proofread_flags_dropped_anusvara_and_invalid_orthography(self):
+        import nlp_features as nf
+        res = nf.proofread_paragraphs(["ताचें शाराचे घर ािचें आसा."])
+        issues = {i["word"]: i for i in res["paragraphs"][0]["issues"]}
+        self.assertIn("ािचें", issues)
+        self.assertEqual(issues["ािचें"]["kind"], "orthography")
+
+    def test_ner_rules_and_bilstm_return_bio_spans(self):
+        import nlp_features as nf
+        res_rules = nf.tag_ner_sentences(["डॉ प्रमोद सावंत मडगांवांत उलयले"], method="rules")
+        self.assertTrue(any(sp["type"] == "LOC" for sp in res_rules["sentences"][0]["spans"]))
+        if (nf.MODELS / "phase3_ner_bilstm_crf.pt").is_file():
+            res_bilstm = nf.tag_ner_sentences(["गोंय सरकारान पणजेंत बसका घेतली"], method="bilstm_crf")
+            self.assertEqual(len(res_bilstm["sentences"]), 1)
+
+    def test_compare_tokenizers_and_analogy_and_generation(self):
+        import nlp_features as nf
+        toks = nf.compare_tokenizers("हांव आयज घरा वता")
+        self.assertEqual(toks["word_count"], 4)
+        self.assertGreaterEqual(len(toks["rows"]), 2)
+        if (nf.MODELS / "ft25.kv").is_file():
+            ana = nf.solve_analogy("भाव", "भयण", "पूत", model_name="ft25")
+            self.assertGreater(len(ana["results"]), 0)
+            lk = nf.lookup_word_full("आनी", model_name="ft25")
+            self.assertGreater(len(lk["map_points"]), 2)
+        if (nf.MODELS / "extended/phase3_transformer.pt").is_file():
+            gen = nf.generate_continuations("पणजी: गोंय सरकारान", model_kind="transformer", n=1, max_units=8)
+            self.assertEqual(len(gen["continuations"]), 1)
+
+    def test_decompression_bomb_returns_value_error(self):
+        from PIL import Image
+        with patch.object(Image, "open", side_effect=Image.DecompressionBombError("too large")):
+            with self.assertRaisesRegex(ValueError, "safe OCR limit"):
+                extract_image(b"fake-image-bytes")
+
+    def test_zero_area_pdf_page_returns_value_error(self):
+        import pymupdf
+        fake_page = unittest.mock.Mock()
+        fake_page.get_text.return_value = ""
+        fake_page.rect = pymupdf.Rect(0, 0, 0, 0)
+        fake_doc = unittest.mock.MagicMock()
+        fake_doc.__enter__.return_value = fake_doc
+        fake_doc.__exit__.return_value = False
+        fake_doc.needs_pass = False
+        fake_doc.page_count = 1
+        fake_doc.__iter__.return_value = iter([fake_page])
+        with patch("pymupdf.open", return_value=fake_doc):
+            with self.assertRaisesRegex(ValueError, "invalid dimensions"):
+                extract_pdf(b"%PDF-1.4\n")
+
+    def test_http_head_and_same_origin_cors_headers(self):
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+        from server import Handler
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("HEAD", "/healthz")
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 200)
+
+            origin = f"http://127.0.0.1:{port}"
+            conn.request("OPTIONS", "/api/prepare", headers={"Origin": origin, "Host": f"127.0.0.1:{port}"})
+            opt = conn.getresponse()
+            opt.read()
+            self.assertEqual(opt.status, 204)
+            self.assertEqual(opt.getheader("Access-Control-Allow-Origin"), origin)
+
+            conn.request("GET", "/api/status", headers={"Origin": origin, "Host": f"127.0.0.1:{port}"})
+            st = conn.getresponse()
+            st.read()
+            self.assertEqual(st.status, 200)
+            self.assertEqual(st.getheader("Access-Control-Allow-Origin"), origin)
+            conn.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
