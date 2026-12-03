@@ -55,6 +55,10 @@ class CorpusStudioTests(unittest.TestCase):
             self.assertFalse(origin_allowed("https://attacker.example"))
         self.assertTrue(origin_allowed(None))
 
+    def test_same_origin_is_allowed_on_arbitrary_local_port(self):
+        self.assertTrue(origin_allowed("http://127.0.0.1:8062", host="127.0.0.1:8062"))
+        self.assertFalse(origin_allowed("http://127.0.0.1:8061", host="127.0.0.1:8062"))
+
     def test_cross_origin_access_requires_exact_allowlist_entry(self):
         with patch.dict("os.environ", {"CORPUS_STUDIO_ALLOWED_ORIGINS": "https://studio.example,https://other.example"}):
             self.assertTrue(origin_allowed("https://studio.example"))

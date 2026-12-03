@@ -257,8 +257,11 @@ def status():
     }
 
 
-def origin_allowed(origin, configured=None):
+def origin_allowed(origin, configured=None, host=None, scheme="http"):
     if not origin:
+        return True
+    parsed_origin = urlsplit(origin)
+    if host and parsed_origin.netloc == host and parsed_origin.scheme == scheme:
         return True
     if configured is None:
         configured = os.environ.get("CORPUS_STUDIO_ALLOWED_ORIGINS")
@@ -373,7 +376,8 @@ class Handler(BaseHTTPRequestHandler):
         log.info("%s %s", self.address_string(), fmt % args)
 
     def _origin_allowed(self):
-        return origin_allowed(self.headers.get("Origin"))
+        forwarded_proto = self.headers.get("X-Forwarded-Proto", "http").split(",", 1)[0].strip()
+        return origin_allowed(self.headers.get("Origin"), host=self.headers.get("Host"), scheme=forwarded_proto)
 
     def do_OPTIONS(self):
         if not self._origin_allowed():
