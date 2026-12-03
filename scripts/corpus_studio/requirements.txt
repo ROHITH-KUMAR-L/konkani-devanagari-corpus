@@ -1,0 +1,7 @@
+numpy==2.5.5
+scipy==1.18.1
+gensim==4.4.0
+sentencepiece==0.2.3
+pymupdf==1.28.2
+pytesseract==0.3.13
+pillow==13.0.0

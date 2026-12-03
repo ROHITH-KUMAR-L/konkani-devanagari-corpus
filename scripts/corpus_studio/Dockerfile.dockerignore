@@ -1,0 +1,15 @@
+**
+!scripts/
+!scripts/corpus_studio/
+!scripts/corpus_studio/package.json
+!scripts/corpus_studio/package-lock.json
+!scripts/corpus_studio/index.html
+!scripts/corpus_studio/vite.config.js
+!scripts/corpus_studio/src/
+!scripts/corpus_studio/src/**
+!scripts/corpus_studio/server.py
+!scripts/corpus_studio/requirements.txt
+!scripts/corpus_utils.py
+!scripts/clean_text.py
+!scripts/validate_konkani.py
+!scripts/segment_sentences.py

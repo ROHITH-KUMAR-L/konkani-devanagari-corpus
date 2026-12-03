@@ -12,6 +12,7 @@ env/
 
 # ---- Node (React demo) ------------------------------------------------------
 node_modules/
+scripts/corpus_studio/dist/
 # scripts/demo/dist/ is committed on purpose: the demo serves it without Node.
 
 # ---- OS / editor junk -------------------------------------------------------
