@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from dapt_mlm import pack_blocks  # noqa: E402
 from ner_agreement import agreement_rows, align, cohen_kappa, span_f1  # noqa: E402
 from ner_common import Sentence, write_conll  # noqa: E402
-from ner_gold_sample import equal_allocation, merge, to_labelstudio  # noqa: E402
+from ner_gold_sample import equal_allocation, merge, output_sets, to_labelstudio  # noqa: E402
 from ner_labelstudio_convert import convert, result_to_tags  # noqa: E402
 from ner_transformer import TAG2ID, align_labels, repair_bio  # noqa: E402
 
@@ -111,6 +111,20 @@ class SamplingHelpersTest(unittest.TestCase):
 
     def test_merge_does_not_overwrite(self):
         self.assertEqual(merge(["B-PER", "O", "O"], ["B-LOC", "I-LOC", "B-ORG"]), ["B-PER", "O", "B-ORG"])
+
+    def test_test_export_has_no_preannotations(self):
+        train = Sentence({"sent_id": "train1"}, ["डॉ", "प्रमोद"], ["O", "B-PER"])
+        dev = Sentence({"sent_id": "dev1"}, ["गोंयांत"], ["B-LOC"])
+        test = Sentence({"sent_id": "test1"}, ["भारत"], ["B-LOC"])
+        sets = output_sets({"train": [train], "dev": [dev], "test": [test]}, [train])
+        test_sents, with_preds = sets["gold_test_unannotated"]
+        self.assertFalse(with_preds)
+        self.assertEqual(test_sents[0].tags, ["O"])
+        self.assertEqual(test_sents[0].meta["preannotation"], "none")
+        self.assertTrue("predictions" not in to_labelstudio(test_sents, with_preds, "test")[0])
+        train_sents, train_with_preds = sets["gold_train_preann"]
+        self.assertTrue(train_with_preds)
+        self.assertIn("predictions", to_labelstudio(train_sents, train_with_preds, "train")[0])
 
     def test_pack_blocks(self):
         blocks = pack_blocks([[5, 6, 7], [8, 9]], 5, [1], [2])

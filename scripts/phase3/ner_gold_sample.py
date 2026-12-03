@@ -11,10 +11,12 @@ set, else the gazetteer + rule tagger of ner_baselines.py, optionally with CRF
 spans (--crf) filling untagged tokens.
 
 Outputs in --out (default data/eval/ner/gold/):
-  gold_{train,dev,test}_preann.conll   pre-annotated, to correct
+    gold_{train,dev}_preann.conll       pre-annotated, to correct
+    gold_test_unannotated.conll         O placeholders; test export has no predictions
   shared_preann.conll / shared_noprean.conll   100 agreement sentences (taken
       from gold train) with and without pre-annotation
-  labelstudio_{train,dev,test,shared_preann,shared_noprean}.json   import files
+    labelstudio_{train,dev,test,shared_preann,shared_noprean}.json   import files;
+            labelstudio_test.json is blind (no pre-annotation)
 
 Usage:
     python scripts/phase3/ner_gold_sample.py --n 800 --out data/eval/ner/gold
@@ -132,6 +134,21 @@ def to_labelstudio(sents, with_preds, model_version):
     return tasks
 
 
+def output_sets(gold, shared):
+    """Output pre-annotated train/dev, blind test, and shared agreement variants."""
+    blind_test = [Sentence(dict(s.meta, preannotation="none"), s.tokens, ["O"] * len(s.tokens))
+                  for s in gold["test"]]
+    blank_shared = [Sentence(dict(s.meta, preannotation="none"), s.tokens, ["O"] * len(s.tokens))
+                    for s in shared]
+    return {
+        "gold_train_preann": (gold["train"], True),
+        "gold_dev_preann": (gold["dev"], True),
+        "gold_test_unannotated": (blind_test, False),
+        "shared_preann": (shared, True),
+        "shared_noprean": (blank_shared, False),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--splits", default="data/splits")
@@ -181,13 +198,17 @@ def main():
     header = ["GOLD NER SAMPLE: tags are PRE-ANNOTATION, not gold. Correct every sentence.",
               "Guidelines: docs/ner_guidelines.md. Tags: BIO over PER LOC ORG MISC DATE."]
     shared = gold["train"][: a.shared]
-    blank = [Sentence(dict(s.meta, preannotation="none"), s.tokens, ["O"] * len(s.tokens)) for s in shared]
-    files = {**{f"gold_{sp}_preann": v for sp, v in gold.items()},
-             "shared_preann": shared, "shared_noprean": blank}
-    for name, sents in files.items():
-        write_conll(out / f"{name}.conll", sents, header)
-        ls_name = name.replace("gold_", "").replace("_preann", "") if name.startswith("gold_") else name
-        tasks = to_labelstudio(sents, name != "shared_noprean", "gazetteer+rules")
+    files = output_sets(gold, shared)
+    for name, (sents, with_preds) in files.items():
+        file_header = header
+        if name == "gold_test_unannotated":
+            file_header = header + ["TEST SET: O tags are placeholders; no model predictions are included."]
+        write_conll(out / f"{name}.conll", sents, file_header)
+        if name == "gold_test_unannotated":
+            ls_name = "test"
+        else:
+            ls_name = name.replace("gold_", "").replace("_preann", "") if name.startswith("gold_") else name
+        tasks = to_labelstudio(sents, with_preds, "gazetteer+rules")
         (out / f"labelstudio_{ls_name}.json").write_text(json.dumps(tasks, ensure_ascii=False, indent=1) + "\n",
                                                           encoding="utf-8")
     print(f"wrote {sum(len(v) for v in gold.values())} sentences (+{len(shared)} shared) to {out}")

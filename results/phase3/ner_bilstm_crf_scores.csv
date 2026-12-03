@@ -1,0 +1,8 @@
+split,annotation_status,entity,precision,recall,f1,support
+test,silver-ai-first-pass,PER,0.0,0.0,0.0,62
+test,silver-ai-first-pass,LOC,0.0357,0.0169,0.023,59
+test,silver-ai-first-pass,ORG,0.0,0.0,0.0,24
+test,silver-ai-first-pass,MISC,0.0,0.0,0.0,21
+test,silver-ai-first-pass,DATE,0.0,0.0,0.0,17
+test,silver-ai-first-pass,micro avg,0.0244,0.0055,0.0089,183
+test,silver-ai-first-pass,macro avg,0.0071,0.0034,0.0046,183

@@ -1,0 +1,1992 @@
+# GOLD NER SAMPLE: tags are PRE-ANNOTATION, not gold. Correct every sentence.
+# Guidelines: docs/ner_guidelines.md. Tags: BIO over PER LOC ORG MISC DATE.
+
+# sent_id = gold00101
+# source = dev.txt:3220
+# category = 01_literature
+# split = dev
+# text = किळांच आयकून अरविंद आनी जयंति ताचे म्हन्यान आयली.
+# preannotation = gazetteer+rules
+किळांच	O
+आयकून	O
+अरविंद	O
+आनी	O
+जयंति	O
+ताचे	O
+म्हन्यान	O
+आयली	O
+
+# sent_id = gold00102
+# source = dev.txt:97242
+# category = 04_culture_history
+# split = dev
+# text = श्री. सुरेश ज. बोरकार हांणी बरयल्ल्या कोंकणीच्या व्याकरणा संबंदान चर्चा जाली, तेन्ना शद्धलेखनाच्या नेमांचेरुय विचार जालो.
+# preannotation = gazetteer+rules
+श्री	O
+सुरेश	B-PER
+ज	I-PER
+बोरकार	I-PER
+हांणी	O
+बरयल्ल्या	O
+कोंकणीच्या	B-MISC
+व्याकरणा	O
+संबंदान	O
+चर्चा	O
+जाली	O
+तेन्ना	O
+शद्धलेखनाच्या	O
+नेमांचेरुय	O
+विचार	O
+जालो	O
+
+# sent_id = gold00103
+# source = dev.txt:99259
+# category = 06_web_articles
+# split = dev
+# text = उतरां आनी तांचो अर्थ हीं दोन मुळावीं दृश्यां,मुळावें घटक देखीक मातयेची मूर्त करपाची आसल्यार माती आनी उदक एकठांय हाडचीं पडटात.
+# preannotation = gazetteer+rules
+उतरां	O
+आनी	O
+तांचो	O
+अर्थ	O
+हीं	O
+दोन	O
+मुळावीं	O
+दृश्यां	O
+मुळावें	O
+घटक	O
+देखीक	O
+मातयेची	O
+मूर्त	O
+करपाची	O
+आसल्यार	O
+माती	O
+आनी	O
+उदक	O
+एकठांय	O
+हाडचीं	O
+पडटात	O
+
+# sent_id = gold00104
+# source = dev.txt:15029
+# category = 02_news_media
+# split = dev
+# text = ह्या वेळार ज्येश्ठ खेळगडे आनी पंच तुकाराम नायक आनी खेळां पत्रकार नरेश गावणेकार हांचो स्मरणचिन्न दिवन भोवमान केलो.
+# preannotation = gazetteer+rules
+ह्या	O
+वेळार	O
+ज्येश्ठ	O
+खेळगडे	O
+आनी	O
+पंच	O
+तुकाराम	O
+नायक	O
+आनी	O
+खेळां	O
+पत्रकार	O
+नरेश	B-PER
+गावणेकार	I-PER
+हांचो	O
+स्मरणचिन्न	O
+दिवन	O
+भोवमान	O
+केलो	O
+
+# sent_id = gold00105
+# source = dev.txt:141184
+# category = 06_web_articles
+# split = dev
+# text = जागरांतली पदां सवंगाक फाव सारकी,भुंयेकडेन नातें सागपी आसतात.
+# preannotation = gazetteer+rules
+जागरांतली	O
+पदां	O
+सवंगाक	O
+फाव	O
+सारकी	O
+भुंयेकडेन	O
+नातें	O
+सागपी	O
+आसतात	O
+
+# sent_id = gold00106
+# source = dev.txt:55744
+# category = 02_news_media
+# split = dev
+# text = : प्रस्न विचारतकच कृष्णान पांडवांक म्हणलें, : "हें पळयात, तुमी जर आतां आपलो हक्क : सोडून दिलो जाल्यार त्या दुर्योधनाक आनीक
+# preannotation = gazetteer+rules
+प्रस्न	O
+विचारतकच	O
+कृष्णान	O
+पांडवांक	O
+म्हणलें	O
+हें	O
+पळयात	O
+तुमी	O
+जर	O
+आतां	O
+आपलो	O
+हक्क	O
+सोडून	O
+दिलो	O
+जाल्यार	O
+त्या	O
+दुर्योधनाक	O
+आनीक	O
+
+# sent_id = gold00107
+# source = dev.txt:97314
+# category = 04_culture_history
+# split = dev
+# text = बय, न्हंय, हय, गरय, हातूंत, खंय, जंय, थंय, हंय, वयर हे अव्ययूय आसपावतात.
+# preannotation = gazetteer+rules
+बय	O
+न्हंय	O
+हय	O
+गरय	O
+हातूंत	O
+खंय	O
+जंय	O
+थंय	O
+हंय	O
+वयर	O
+हे	O
+अव्ययूय	O
+आसपावतात	O
+
+# sent_id = gold00108
+# source = dev.txt:626
+# category = 01_literature
+# split = dev
+# text = सगळ्यांल्यो नदरो म्हज्या आंगलोटार पडूक लागल्यो.
+# preannotation = gazetteer+rules
+सगळ्यांल्यो	O
+नदरो	O
+म्हज्या	O
+आंगलोटार	O
+पडूक	O
+लागल्यो	O
+
+# sent_id = gold00109
+# source = dev.txt:124858
+# category = 06_web_articles
+# split = dev
+# text = कांडा हे हरयाणाचे आदले आमदार, हवाईसुंदरी गितीका शर्मा हांणी आत्महत्या करतना चिटयेंत कांडा हांचें नांव बरयिल्लें.
+# preannotation = gazetteer+rules
+कांडा	O
+हे	O
+हरयाणाचे	O
+आदले	O
+आमदार	O
+हवाईसुंदरी	O
+गितीका	B-PER
+शर्मा	I-PER
+हांणी	O
+आत्महत्या	O
+करतना	O
+चिटयेंत	B-PER
+कांडा	I-PER
+हांचें	O
+नांव	O
+बरयिल्लें	O
+
+# sent_id = gold00110
+# source = dev.txt:97323
+# category = 04_culture_history
+# split = dev
+# text = भाशेन, उ - कारान सोंपतात त्या उतरांनी निमाणो उ-कार दीर्घ (लांब) बरोवचो.
+# preannotation = gazetteer+rules
+भाशेन	O
+उ	O
+कारान	O
+सोंपतात	O
+त्या	O
+उतरांनी	O
+निमाणो	O
+उ	O
+कार	O
+दीर्घ	O
+लांब	O
+बरोवचो	O
+
+# sent_id = gold00111
+# source = dev.txt:83279
+# category = 02_news_media
+# split = dev
+# text = आदले संचालक अनुप देसाय परिशदेंत म्हायती दितना.
+# preannotation = gazetteer+rules
+आदले	O
+संचालक	O
+अनुप	O
+देसाय	O
+परिशदेंत	O
+म्हायती	O
+दितना	O
+
+# sent_id = gold00112
+# source = dev.txt:581
+# category = 01_literature
+# split = dev
+# text = हांव इतलो वेळ ओग्गी रावन आयकतालें.
+# preannotation = gazetteer+rules
+हांव	O
+इतलो	O
+वेळ	O
+ओग्गी	O
+रावन	O
+आयकतालें	O
+
+# sent_id = gold00113
+# source = dev.txt:97270
+# category = 04_culture_history
+# split = dev
+# text = हे नेम थारावपाच्या संबंदान जांणी चर्चेत वांटो घेतलो, मोलादीक सुचोवण्यो केल्यो वा आपणाल्या अभ्यासाचो लाब दिलो तांची अकादेमी उपकारी आसा.
+# preannotation = gazetteer+rules
+हे	O
+नेम	O
+थारावपाच्या	O
+संबंदान	O
+जांणी	O
+चर्चेत	O
+वांटो	O
+घेतलो	O
+मोलादीक	O
+सुचोवण्यो	O
+केल्यो	O
+वा	O
+आपणाल्या	O
+अभ्यासाचो	O
+लाब	O
+दिलो	O
+तांची	O
+अकादेमी	O
+उपकारी	O
+आसा	O
+
+# sent_id = gold00114
+# source = dev.txt:55467
+# category = 02_news_media
+# split = dev
+# text = कार्याबळीक प्राचार्य डॉ. राजेंद्र कुंभारजुवेंकार, एन एस एस ची कार्यावव्ठ अधिकारी प्रा. सोनीया
+# preannotation = gazetteer+rules
+कार्याबळीक	O
+प्राचार्य	O
+डॉ	O
+राजेंद्र	B-PER
+कुंभारजुवेंकार	I-PER
+एन	I-PER
+एस	O
+एस	O
+ची	O
+कार्यावव्ठ	O
+अधिकारी	O
+प्रा	O
+सोनीया	B-PER
+
+# sent_id = gold00115
+# source = dev.txt:2364
+# category = 01_literature
+# split = dev
+# text = " “च - च् - च् " दुसरे बायलेचो चुरचुरो.
+# preannotation = gazetteer+rules
+च	O
+च्	O
+च्	O
+दुसरे	O
+बायलेचो	O
+चुरचुरो	O
+
+# sent_id = gold00116
+# source = dev.txt:113525
+# category = 06_web_articles
+# split = dev
+# text = ते उपरांत मॅक्सवेलान उत्कृश्ट फिल्डिंगे वरवीं दुसरो ओपनर विक्रमजीत सिंग (25) हाका धांव बाद केलो.
+# preannotation = gazetteer+rules
+ते	O
+उपरांत	O
+मॅक्सवेलान	O
+उत्कृश्ट	O
+फिल्डिंगे	O
+वरवीं	O
+दुसरो	O
+ओपनर	O
+विक्रमजीत	O
+सिंग	O
+25	O
+हाका	O
+धांव	O
+बाद	O
+केलो	O
+
+# sent_id = gold00117
+# source = dev.txt:142771
+# category = 06_web_articles
+# split = dev
+# text = 1942 या वर्सा भारत छोडो आन्दोलनांत वाटो घेता आसतना अरूणाजीन प्रकट रूपान रावून बंखणीन वचपापरस भूमिगत रावोन चळवळ फुडे व्हरपाचो निर्णय घेतलो.
+# preannotation = gazetteer+rules
+1942	B-DATE
+या	O
+वर्सा	O
+भारत	B-LOC
+छोडो	O
+आन्दोलनांत	O
+वाटो	O
+घेता	O
+आसतना	O
+अरूणाजीन	O
+प्रकट	O
+रूपान	O
+रावून	O
+बंखणीन	O
+वचपापरस	O
+भूमिगत	O
+रावोन	O
+चळवळ	O
+फुडे	O
+व्हरपाचो	O
+निर्णय	O
+घेतलो	O
+
+# sent_id = gold00118
+# source = dev.txt:83289
+# category = 02_news_media
+# split = dev
+# text = पूण फाटलीं 2 वर्सा प्रशासकीय समिती गोवा डेरीचे वेव्हार वेवस्थापन करता.
+# preannotation = gazetteer+rules
+पूण	O
+फाटलीं	O
+2	O
+वर्सा	O
+प्रशासकीय	O
+समिती	O
+गोवा	O
+डेरीचे	O
+वेव्हार	O
+वेवस्थापन	O
+करता	O
+
+# sent_id = gold00119
+# source = dev.txt:97304
+# category = 04_culture_history
+# split = dev
+# text = सामान्यपणान बरयतना मात वयल्यो कुरवो वापरच्यो न्हय.
+# preannotation = gazetteer+rules
+सामान्यपणान	O
+बरयतना	O
+मात	O
+वयल्यो	O
+कुरवो	O
+वापरच्यो	O
+न्हय	O
+
+# sent_id = gold00120
+# source = dev.txt:2032
+# category = 01_literature
+# split = dev
+# text = जीव मुठीत घेवन हांव भियेल्लेवरी मोटारीत बशिल्लें.
+# preannotation = gazetteer+rules
+जीव	O
+मुठीत	O
+घेवन	O
+हांव	O
+भियेल्लेवरी	O
+मोटारीत	O
+बशिल्लें	O
+
+# sent_id = gold00121
+# source = dev.txt:763
+# category = 01_literature
+# split = dev
+# text = आनी इतलो वेळ तंदरीन आशिल्लें हांव अकस्मात जागें जालें.
+# preannotation = gazetteer+rules
+आनी	O
+इतलो	O
+वेळ	O
+तंदरीन	O
+आशिल्लें	O
+हांव	O
+अकस्मात	O
+जागें	O
+जालें	O
+
+# sent_id = gold00122
+# source = dev.txt:30375
+# category = 02_news_media
+# split = dev
+# text = गोंयच्या स्वताच्या फिल्म सिटी प्रकल्पा विशीं उलयतना आमी देशभरांतल्या नामनेच्या फिल्म सिटींचो विचार करपाची गरज आसा, हैदराबादांतलें रामोजी फिल्म सिटी सगळ्यांत उल्लेखनीय आसा.
+# preannotation = gazetteer+rules
+गोंयच्या	B-LOC
+स्वताच्या	O
+फिल्म	O
+सिटी	O
+प्रकल्पा	O
+विशीं	O
+उलयतना	O
+आमी	O
+देशभरांतल्या	O
+नामनेच्या	O
+फिल्म	O
+सिटींचो	O
+विचार	O
+करपाची	O
+गरज	O
+आसा	O
+हैदराबादांतलें	B-LOC
+रामोजी	O
+फिल्म	O
+सिटी	O
+सगळ्यांत	O
+उल्लेखनीय	O
+आसा	O
+
+# sent_id = gold00123
+# source = dev.txt:102091
+# category = 06_web_articles
+# split = dev
+# text = आल्मित्येफ्सक,चीस्तॉपल,झिल्येन डॉल्स्क,यिलाबूगा,आग्रिस हीं थंयची मुखेल शारां.
+# preannotation = gazetteer+rules
+आल्मित्येफ्सक	O
+चीस्तॉपल	O
+झिल्येन	O
+डॉल्स्क	O
+यिलाबूगा	O
+आग्रिस	O
+हीं	O
+थंयची	O
+मुखेल	O
+शारां	O
+
+# sent_id = gold00124
+# source = dev.txt:97302
+# category = 04_culture_history
+# split = dev
+# text = नेम वयर दिल्लो तकठो फक्त अ, ए आनी आ ह्या स्वरांचे वेगवेगळे उच्चार कळचे
+# preannotation = gazetteer+rules
+नेम	O
+वयर	O
+दिल्लो	O
+तकठो	O
+फक्त	O
+अ	O
+ए	O
+आनी	O
+आ	O
+ह्या	O
+स्वरांचे	O
+वेगवेगळे	O
+उच्चार	O
+कळचे	O
+
+# sent_id = gold00125
+# source = dev.txt:85178
+# category = 02_news_media
+# split = dev
+# text = हाचे आदीं केंद्रीय मंत्र्यांनी राजिनामे दिल्यात.
+# preannotation = gazetteer+rules
+हाचे	O
+आदीं	O
+केंद्रीय	O
+मंत्र्यांनी	O
+राजिनामे	O
+दिल्यात	O
+
+# sent_id = gold00126
+# source = dev.txt:97478
+# category = 04_culture_history
+# split = dev
+# text = 2 2 गोवा कोंकणी अकादेमी, फोन नं.: २३३३४९१ = ९२ = ९३ 3 स्वर्णमुद्रा प्रिंट्स,.
+# preannotation = gazetteer+rules
+2	O
+2	O
+गोवा	O
+कोंकणी	B-MISC
+अकादेमी	O
+फोन	O
+नं	O
+२३३३४९१	O
+९२	O
+९३	O
+3	O
+स्वर्णमुद्रा	O
+प्रिंट्स	O
+
+# sent_id = gold00127
+# source = dev.txt:1700
+# category = 01_literature
+# split = dev
+# text = हांवें तीरान ताजेर फातोर मोखलो आनी ताका धांवडायलो.
+# preannotation = gazetteer+rules
+हांवें	O
+तीरान	O
+ताजेर	O
+फातोर	O
+मोखलो	O
+आनी	O
+ताका	O
+धांवडायलो	O
+
+# sent_id = gold00128
+# source = dev.txt:106680
+# category = 06_web_articles
+# split = dev
+# text = मात आतां उत्तर प्रदेश, बिहारांत विद्यार्थी आनी तरणाट्यांनी आंदोलन सुरू केलां.
+# preannotation = gazetteer+rules
+मात	O
+आतां	O
+उत्तर	B-LOC
+प्रदेश	I-LOC
+बिहारांत	B-LOC
+विद्यार्थी	O
+आनी	O
+तरणाट्यांनी	O
+आंदोलन	O
+सुरू	O
+केलां	O
+
+# sent_id = gold00129
+# source = dev.txt:97227
+# category = 04_culture_history
+# split = dev
+# text = तांच्या अभ्यासाची खोलाय वाडत गेली तशे कांय नेमूय बदलत गेल्ले दिसतात.
+# preannotation = gazetteer+rules
+तांच्या	O
+अभ्यासाची	O
+खोलाय	O
+वाडत	O
+गेली	O
+तशे	O
+कांय	O
+नेमूय	O
+बदलत	O
+गेल्ले	O
+दिसतात	O
+
+# sent_id = gold00130
+# source = dev.txt:12510
+# category = 02_news_media
+# split = dev
+# text = वैजकी, अभियांत्रिकी, फार्मसी आनी हेर अभ्यास्क्रमां खातीर इत्सूक आशिल्ले विद्यार्थीय म्हाविद्यालयांत प्रवेशा खातीर अर्ज करतात.
+# preannotation = gazetteer+rules
+वैजकी	O
+अभियांत्रिकी	O
+फार्मसी	O
+आनी	O
+हेर	O
+अभ्यास्क्रमां	O
+खातीर	O
+इत्सूक	O
+आशिल्ले	O
+विद्यार्थीय	O
+म्हाविद्यालयांत	O
+प्रवेशा	O
+खातीर	O
+अर्ज	O
+करतात	O
+
+# sent_id = gold00131
+# source = dev.txt:2481
+# category = 01_literature
+# split = dev
+# text = सपनाच्या दुदार पोशिल्लो तो भुरगो समाजाक बुद्द शिकोवपाक फुडें सरता.
+# preannotation = gazetteer+rules
+सपनाच्या	O
+दुदार	O
+पोशिल्लो	O
+तो	O
+भुरगो	O
+समाजाक	O
+बुद्द	O
+शिकोवपाक	O
+फुडें	O
+सरता	O
+
+# sent_id = gold00132
+# source = dev.txt:110672
+# category = 06_web_articles
+# split = dev
+# text = केळीं खावन शक्त वाडोवप हें खूब बरें.
+# preannotation = gazetteer+rules
+केळीं	O
+खावन	O
+शक्त	O
+वाडोवप	O
+हें	O
+खूब	O
+बरें	O
+
+# sent_id = gold00133
+# source = dev.txt:97357
+# category = 04_culture_history
+# split = dev
+# text = (अ) ळ चो देठ काडून य जोडचें.
+# preannotation = gazetteer+rules
+अ	O
+ळ	O
+चो	O
+देठ	O
+काडून	O
+य	O
+जोडचें	O
+
+# sent_id = gold00134
+# source = dev.txt:107530
+# category = 06_web_articles
+# split = dev
+# text = चड करुन गर्मेचे दीस आशिल्लान ते आंबे, काळींग, आडसरांचो फराळ करतात.
+# preannotation = gazetteer+rules
+चड	O
+करुन	O
+गर्मेचे	O
+दीस	O
+आशिल्लान	O
+ते	O
+आंबे	O
+काळींग	O
+आडसरांचो	O
+फराळ	O
+करतात	O
+
+# sent_id = gold00135
+# source = dev.txt:1294
+# category = 01_literature
+# split = dev
+# text = बापूय वचनाफुडें हांव बेगीबेगीन सुशमागेर गेलें आनी पयलीं ' सत्यवार्ता ' पेपर सोदूंक लागले.
+# preannotation = gazetteer+rules
+बापूय	O
+वचनाफुडें	O
+हांव	O
+बेगीबेगीन	O
+सुशमागेर	O
+गेलें	O
+आनी	O
+पयलीं	O
+सत्यवार्ता	O
+पेपर	O
+सोदूंक	O
+लागले	O
+
+# sent_id = gold00136
+# source = dev.txt:88356
+# category = 02_news_media
+# split = dev
+# text = चडांत चड घाणयारें उदक शुद्ध जावपाक जाय जाल्यार एसटीपींचो आंकडो वाडोवचो पडटलो.
+# preannotation = gazetteer+rules
+चडांत	O
+चड	O
+घाणयारें	O
+उदक	O
+शुद्ध	O
+जावपाक	O
+जाय	O
+जाल्यार	O
+एसटीपींचो	O
+आंकडो	O
+वाडोवचो	O
+पडटलो	O
+
+# sent_id = gold00137
+# source = dev.txt:107145
+# category = 06_web_articles
+# split = dev
+# text = देवाच्या लोकांचे बरें करपाक आपल्याक सगळे कार्डिनल मजत करतले, अशें पोप फ्रांसीस हांणी म्हणलां.
+# preannotation = gazetteer+rules
+देवाच्या	O
+लोकांचे	O
+बरें	O
+करपाक	O
+आपल्याक	O
+सगळे	O
+कार्डिनल	O
+मजत	O
+करतले	O
+अशें	O
+पोप	B-PER
+फ्रांसीस	I-PER
+हांणी	O
+म्हणलां	O
+
+# sent_id = gold00138
+# source = dev.txt:97468
+# category = 04_culture_history
+# split = dev
+# text = आठ अठ्ठावीस अठ्ठेचाळीस आठसठ अठ्ठ्यांयशीं णव एकुणतीस एकुणपन्नास एकुणसत्तर एकुण्णव्वद
+# preannotation = gazetteer+rules
+आठ	O
+अठ्ठावीस	O
+अठ्ठेचाळीस	O
+आठसठ	O
+अठ्ठ्यांयशीं	O
+णव	O
+एकुणतीस	O
+एकुणपन्नास	O
+एकुणसत्तर	O
+एकुण्णव्वद	O
+
+# sent_id = gold00139
+# source = dev.txt:24276
+# category = 02_news_media
+# split = dev
+# text = दाबोळे नौदळाचें विमानतळ आशिल्ल्यान ह्या इमारतींक लागून सुरक्षेचो प्रस्त उप्रासला.
+# preannotation = gazetteer+rules
+दाबोळे	O
+नौदळाचें	O
+विमानतळ	O
+आशिल्ल्यान	O
+ह्या	O
+इमारतींक	O
+लागून	O
+सुरक्षेचो	O
+प्रस्त	O
+उप्रासला	O
+
+# sent_id = gold00140
+# source = dev.txt:1805
+# category = 01_literature
+# split = dev
+# text = त्या अधाशाची नदर तुजे कुडीचेर आशिल्ली, साडयेचेर न्ही.
+# preannotation = gazetteer+rules
+त्या	O
+अधाशाची	O
+नदर	O
+तुजे	O
+कुडीचेर	O
+आशिल्ली	O
+साडयेचेर	O
+न्ही	O
+
+# sent_id = gold00141
+# source = dev.txt:2394
+# category = 01_literature
+# split = dev
+# text = म्हजी चिंतना सोंपचे आदींच ते दोगूय घरांत भितर सरले.
+# preannotation = gazetteer+rules
+म्हजी	O
+चिंतना	O
+सोंपचे	O
+आदींच	O
+ते	O
+दोगूय	O
+घरांत	O
+भितर	O
+सरले	O
+
+# sent_id = gold00142
+# source = dev.txt:26030
+# category = 02_news_media
+# split = dev
+# text = नागरिकांच्या मरणाक आनी वाठाराच्या विनाशाक कारणीभूत ठरले.
+# preannotation = gazetteer+rules
+नागरिकांच्या	O
+मरणाक	O
+आनी	O
+वाठाराच्या	O
+विनाशाक	O
+कारणीभूत	O
+ठरले	O
+
+# sent_id = gold00143
+# source = dev.txt:97359
+# category = 04_culture_history
+# split = dev
+# text = (४) र क दुसरें अक्षर जोडपाचें आसता तेन्ना तें रेफ जावन अशा अक्षरा वयर बरोवचें
+# preannotation = gazetteer+rules
+४	O
+र	O
+क	O
+दुसरें	O
+अक्षर	O
+जोडपाचें	O
+आसता	O
+तेन्ना	O
+तें	O
+रेफ	O
+जावन	O
+अशा	O
+अक्षरा	O
+वयर	O
+बरोवचें	O
+
+# sent_id = gold00144
+# source = dev.txt:100619
+# category = 06_web_articles
+# split = dev
+# text = दुसरो लॉबार्डीच्या पातशाच्या मुकुटाक लोखणाचो वेंटो करपाक घालो.
+# preannotation = gazetteer+rules
+दुसरो	O
+लॉबार्डीच्या	O
+पातशाच्या	O
+मुकुटाक	O
+लोखणाचो	O
+वेंटो	O
+करपाक	O
+घालो	O
+
+# sent_id = gold00145
+# source = dev.txt:3757
+# category = 02_news_media
+# split = dev
+# text = इस्त्रायलचो ड्रग्स डिलर अटालाक अतिरिक्त दोन दीस पुलीस कोठी
+# preannotation = gazetteer+rules
+इस्त्रायलचो	O
+ड्रग्स	O
+डिलर	O
+अटालाक	O
+अतिरिक्त	O
+दोन	O
+दीस	O
+पुलीस	O
+कोठी	O
+
+# sent_id = gold00146
+# source = dev.txt:107766
+# category = 06_web_articles
+# split = dev
+# text = अशीं गणपतीची मुर्ती करपी कलाकारांची मुख्यमंत्राकडेन मागणी.
+# preannotation = gazetteer+rules
+अशीं	O
+गणपतीची	O
+मुर्ती	O
+करपी	O
+कलाकारांची	O
+मुख्यमंत्राकडेन	O
+मागणी	O
+
+# sent_id = gold00147
+# source = dev.txt:861
+# category = 01_literature
+# split = dev
+# text = ' ताजो तो अवतार पळोवचे परस पोटाची भूक सोशिल्ली बरी ' अशें ह का दिसले.
+# preannotation = gazetteer+rules
+ताजो	O
+तो	O
+अवतार	O
+पळोवचे	O
+परस	O
+पोटाची	O
+भूक	O
+सोशिल्ली	O
+बरी	O
+अशें	O
+ह	O
+का	O
+दिसले	O
+
+# sent_id = gold00148
+# source = dev.txt:97460
+# category = 04_culture_history
+# split = dev
+# text = मागिल्लो आशिल्लो सांगिल्लो शिकिल्लो तिगिल्लो धरिल्लें पाजिल्लें गायिल्लें नाशिल्लें -मांडिल्लें पेटयिल्ली बरयिल्ली गरयिल्ली फारायिल्ली बइयिल्ली खरपिल्लें उसपिल्लें तळशिल्लें फाफशिल्लें माइडिल्लें हे नेम: २९ १ ते १०० आंकडे अक्षरी अशे बरोवचेः
+# preannotation = gazetteer+rules
+मागिल्लो	O
+आशिल्लो	O
+सांगिल्लो	O
+शिकिल्लो	O
+तिगिल्लो	O
+धरिल्लें	O
+पाजिल्लें	O
+गायिल्लें	O
+नाशिल्लें	O
+मांडिल्लें	O
+पेटयिल्ली	O
+बरयिल्ली	O
+गरयिल्ली	O
+फारायिल्ली	O
+बइयिल्ली	O
+खरपिल्लें	O
+उसपिल्लें	O
+तळशिल्लें	O
+फाफशिल्लें	O
+माइडिल्लें	O
+हे	O
+नेम	O
+२९	O
+१	O
+ते	O
+१००	O
+आंकडे	O
+अक्षरी	O
+अशे	O
+बरोवचेः	O
+
+# sent_id = gold00149
+# source = dev.txt:97240
+# category = 04_culture_history
+# split = dev
+# text = हें सगलें मतींत घेवन कोंकणी भाशा मंडळान शद्धलेखन ह्या विशयाचेर कांय शिबिरां घेतलीं आनी त्या शिबिरांतले चर्चेचेर आदारुन कांय नेम १९७३ वर्सा उजवाडायले.
+# preannotation = gazetteer+rules
+हें	O
+सगलें	O
+मतींत	O
+घेवन	O
+कोंकणी	B-ORG
+भाशा	I-ORG
+मंडळान	I-ORG
+शद्धलेखन	O
+ह्या	O
+विशयाचेर	O
+कांय	O
+शिबिरां	O
+घेतलीं	O
+आनी	O
+त्या	O
+शिबिरांतले	O
+चर्चेचेर	O
+आदारुन	O
+कांय	O
+नेम	O
+१९७३	B-DATE
+वर्सा	O
+उजवाडायले	O
+
+# sent_id = gold00150
+# source = dev.txt:12392
+# category = 02_news_media
+# split = dev
+# text = न्यायालयान आठ दिसांची दुबावितांक न्यायालयीन कोठी दिवपाचो निकाल दिलो.
+# preannotation = gazetteer+rules
+न्यायालयान	O
+आठ	O
+दिसांची	O
+दुबावितांक	O
+न्यायालयीन	O
+कोठी	O
+दिवपाचो	O
+निकाल	O
+दिलो	O
+
+# sent_id = gold00151
+# source = dev.txt:2711
+# category = 01_literature
+# split = dev
+# text = चार यत्ता शिकोवन ताणे ताका घराच बसयिलें.
+# preannotation = gazetteer+rules
+चार	O
+यत्ता	O
+शिकोवन	O
+ताणे	O
+ताका	O
+घराच	O
+बसयिलें	O
+
+# sent_id = gold00152
+# source = dev.txt:139530
+# category = 06_web_articles
+# split = dev
+# text = बोनिफासियोचें काम आनी देणगी खूबशया संस्थांनी वलखल्यो आनी ताचो सत्कार आनी सनमान केलो.
+# preannotation = gazetteer+rules
+बोनिफासियोचें	O
+काम	O
+आनी	O
+देणगी	O
+खूबशया	O
+संस्थांनी	O
+वलखल्यो	O
+आनी	O
+ताचो	O
+सत्कार	O
+आनी	O
+सनमान	O
+केलो	O
+
+# sent_id = gold00153
+# source = dev.txt:125748
+# category = 06_web_articles
+# split = dev
+# text = रस्त्याचें जाळें विणून अस्नोडें, उसप, पीर्ण ह्या गांवांक मोपा विमानतळा कडेन जोडून ह्या वाठारांतल्यो शाक भाजयांचें उत्पादन थेट विमानतळार पावोवन उदरगतीक व्हड चालना दितले, अशें मुख्यमंत्र्यान सांगलें.
+# preannotation = gazetteer+rules
+रस्त्याचें	O
+जाळें	O
+विणून	O
+अस्नोडें	O
+उसप	O
+पीर्ण	O
+ह्या	O
+गांवांक	O
+मोपा	O
+विमानतळा	O
+कडेन	O
+जोडून	O
+ह्या	O
+वाठारांतल्यो	O
+शाक	O
+भाजयांचें	O
+उत्पादन	O
+थेट	O
+विमानतळार	O
+पावोवन	O
+उदरगतीक	O
+व्हड	O
+चालना	O
+दितले	O
+अशें	O
+मुख्यमंत्र्यान	O
+सांगलें	O
+
+# sent_id = gold00154
+# source = dev.txt:97250
+# category = 04_culture_history
+# split = dev
+# text = बरोवप्यांचो आंकडो वाडलो, उजवाडा येवपी पुस्तकांचो आंकडो वाडलो.
+# preannotation = gazetteer+rules
+बरोवप्यांचो	O
+आंकडो	O
+वाडलो	O
+उजवाडा	O
+येवपी	O
+पुस्तकांचो	O
+आंकडो	O
+वाडलो	O
+
+# sent_id = gold00155
+# source = dev.txt:2849
+# category = 01_literature
+# split = dev
+# text = एस. एस. सी. पास जावन ताण शिवणीवो कोर्स केल्लो आनी मशीन घेकन तें शिवपाचो धंदो करतालें.
+# preannotation = gazetteer+rules
+एस	O
+एस	O
+सी	O
+पास	O
+जावन	O
+ताण	O
+शिवणीवो	O
+कोर्स	O
+केल्लो	O
+आनी	O
+मशीन	O
+घेकन	O
+तें	O
+शिवपाचो	O
+धंदो	O
+करतालें	O
+
+# sent_id = gold00156
+# source = dev.txt:91585
+# category = 02_news_media
+# split = dev
+# text = ही लवचीक पद्दत 'इंटरनॅशनल बॅकलॉरिएट' आनी अमेरिकेन पद्दती सारकी आसा, जाका
+# preannotation = gazetteer+rules
+ही	O
+लवचीक	O
+पद्दत	O
+इंटरनॅशनल	O
+बॅकलॉरिएट	O
+आनी	O
+अमेरिकेन	O
+पद्दती	O
+सारकी	O
+आसा	O
+जाका	O
+
+# sent_id = gold00157
+# source = dev.txt:48387
+# category = 02_news_media
+# split = dev
+# text = बाजारांत भेंडे, घोसाळी, गाजर, चिटकी दरेकी 80 रुपया कील मेळटाली.
+# preannotation = gazetteer+rules
+बाजारांत	O
+भेंडे	O
+घोसाळी	O
+गाजर	O
+चिटकी	O
+दरेकी	O
+80	O
+रुपया	O
+कील	O
+मेळटाली	O
+
+# sent_id = gold00158
+# source = dev.txt:224
+# category = 01_literature
+# split = dev
+# text = हरशी आवय बापायगेर जाल्लें एकलेंच चली.
+# preannotation = gazetteer+rules
+हरशी	O
+आवय	O
+बापायगेर	O
+जाल्लें	O
+एकलेंच	O
+चली	O
+
+# sent_id = gold00159
+# source = dev.txt:121690
+# category = 06_web_articles
+# split = dev
+# text = हार्वर्ड विद्यापिठाच्या एका अभ्यासांत, नाल्लाच्या तेलाक 'शुद्ध वीख' अशें म्हणलां.
+# preannotation = gazetteer+rules
+हार्वर्ड	O
+विद्यापिठाच्या	O
+एका	O
+अभ्यासांत	O
+नाल्लाच्या	O
+तेलाक	O
+शुद्ध	O
+वीख	O
+अशें	O
+म्हणलां	O
+
+# sent_id = gold00160
+# source = dev.txt:97295
+# category = 04_culture_history
+# split = dev
+# text = ४ मार्च २००३ गोवा कोंकणी अकादेमी नेम ` ६५ / स्वर अशे बरोवचे।
+# preannotation = gazetteer+rules
+४	B-DATE
+मार्च	I-DATE
+२००३	I-DATE
+गोवा	O
+कोंकणी	B-MISC
+अकादेमी	O
+नेम	O
+६५	O
+स्वर	O
+अशे	O
+बरोवचे	O
+
+# sent_id = gold00161
+# source = dev.txt:97229
+# category = 04_culture_history
+# split = dev
+# text = शणें गोंयबाबांचे बरपावळींतल्यान स्फूर्त घेवन जी पिळगी बरोवंक लागली, तिणें ते बरपावळींतले नेम पाळळे.
+# preannotation = gazetteer+rules
+शणें	O
+गोंयबाबांचे	O
+बरपावळींतल्यान	O
+स्फूर्त	O
+घेवन	O
+जी	O
+पिळगी	O
+बरोवंक	O
+लागली	O
+तिणें	O
+ते	O
+बरपावळींतले	O
+नेम	O
+पाळळे	O
+
+# sent_id = gold00162
+# source = dev.txt:2162
+# category = 01_literature
+# split = dev
+# text = म्हजे लग्न जालां म्हाका म्हज्या घोवा बरोबर सुखान संवसार करूं दी. "
+# preannotation = gazetteer+rules
+म्हजे	O
+लग्न	O
+जालां	O
+म्हाका	O
+म्हज्या	O
+घोवा	O
+बरोबर	O
+सुखान	O
+संवसार	O
+करूं	O
+दी	O
+
+# sent_id = gold00163
+# source = dev.txt:99917
+# category = 06_web_articles
+# split = dev
+# text = विसाव्या शेंकड्यांत 'हारपून गन' ह्या पिस्तुलाचो सोद लागिल्ल्यान, ताच्या आदारान व्हडा प्रमाणांत देवमाशांची शिकार जावपाक लागली.
+# preannotation = gazetteer+rules
+विसाव्या	O
+शेंकड्यांत	O
+हारपून	O
+गन	O
+ह्या	O
+पिस्तुलाचो	O
+सोद	O
+लागिल्ल्यान	O
+ताच्या	O
+आदारान	O
+व्हडा	O
+प्रमाणांत	O
+देवमाशांची	O
+शिकार	O
+जावपाक	O
+लागली	O
+
+# sent_id = gold00164
+# source = dev.txt:68051
+# category = 02_news_media
+# split = dev
+# text = तातूंत सध्या ताका कुडीची हालचाल करपाक लेगीत कठीण जाता, ताका सासणाचो स्मृतीभ्रंश जावपाचोय भंय आसा.
+# preannotation = gazetteer+rules
+तातूंत	O
+सध्या	O
+ताका	O
+कुडीची	O
+हालचाल	O
+करपाक	O
+लेगीत	O
+कठीण	O
+जाता	O
+ताका	O
+सासणाचो	O
+स्मृतीभ्रंश	O
+जावपाचोय	O
+भंय	O
+आसा	O
+
+# sent_id = gold00165
+# source = dev.txt:131169
+# category = 06_web_articles
+# split = dev
+# text = देखूनच जाती-धर्माच्या नांवावेल्या वोट बँकांचें राजकारण आतां चलचें ना हें राजकारण्यांनीय मतींत घेवंक जाय आनी आमी पत्रकारांनीय.
+# preannotation = gazetteer+rules
+देखूनच	O
+जाती	O
+धर्माच्या	O
+नांवावेल्या	O
+वोट	O
+बँकांचें	O
+राजकारण	O
+आतां	O
+चलचें	O
+ना	O
+हें	O
+राजकारण्यांनीय	O
+मतींत	O
+घेवंक	O
+जाय	O
+आनी	O
+आमी	O
+पत्रकारांनीय	O
+
+# sent_id = gold00166
+# source = dev.txt:1541
+# category = 01_literature
+# split = dev
+# text = आपणाकय अशीच मावशी आसूक जाय आशिल्ली अशें म्हणूकय दोगतीगजाणां फाटी रावली नात.
+# preannotation = gazetteer+rules
+आपणाकय	O
+अशीच	O
+मावशी	O
+आसूक	O
+जाय	O
+आशिल्ली	O
+अशें	O
+म्हणूकय	O
+दोगतीगजाणां	O
+फाटी	O
+रावली	O
+नात	O
+
+# sent_id = gold00167
+# source = dev.txt:97321
+# category = 04_culture_history
+# split = dev
+# text = नेम: ५ इ कारान सोंपतात त्या उतरांनी निमाणें इ - कार दीर्घ (लांब) बरोवचो.
+# preannotation = gazetteer+rules
+नेम	O
+५	O
+इ	O
+कारान	O
+सोंपतात	O
+त्या	O
+उतरांनी	O
+निमाणें	O
+इ	O
+कार	O
+दीर्घ	O
+लांब	O
+बरोवचो	O
+
+# sent_id = gold00168
+# source = dev.txt:36042
+# category = 02_news_media
+# split = dev
+# text = दक्षीण गोय गोरवा चिकीत्सा हॉस्पिटलाच्यो उपसंचालक डॉ. अतानाजीया फर्नांडिस आनी पोरणे गोंय एला फार्मचे उपसंचालक डॉ. चार्लेट फर्नांडीस हे कृती पंगडाचे हेर वांगडी आसा.
+# preannotation = gazetteer+rules
+दक्षीण	O
+गोय	O
+गोरवा	O
+चिकीत्सा	O
+हॉस्पिटलाच्यो	O
+उपसंचालक	O
+डॉ	O
+अतानाजीया	B-PER
+फर्नांडिस	I-PER
+आनी	O
+पोरणे	O
+गोंय	B-LOC
+एला	O
+फार्मचे	O
+उपसंचालक	O
+डॉ	O
+चार्लेट	B-PER
+फर्नांडीस	I-PER
+हे	O
+कृती	O
+पंगडाचे	O
+हेर	O
+वांगडी	O
+आसा	O
+
+# sent_id = gold00169
+# source = dev.txt:107822
+# category = 06_web_articles
+# split = dev
+# text = तांणी संबंदीत अधिकाऱ्यांक सत्य म्हायतीसयत सकारात्मकता निर्माण करपाखातीर योग्य नियोजनाचेर भर दिवपाक सांगले.
+# preannotation = gazetteer+rules
+तांणी	O
+संबंदीत	O
+अधिकाऱ्यांक	O
+सत्य	O
+म्हायतीसयत	O
+सकारात्मकता	O
+निर्माण	O
+करपाखातीर	O
+योग्य	O
+नियोजनाचेर	O
+भर	O
+दिवपाक	O
+सांगले	O
+
+# sent_id = gold00170
+# source = dev.txt:43589
+# category = 02_news_media
+# split = dev
+# text = केंद्रीय गृहमंत्री अमित शहा हांणी कार्याबळींत स्पश्ट केले.
+# preannotation = gazetteer+rules
+केंद्रीय	O
+गृहमंत्री	O
+अमित	B-PER
+शहा	I-PER
+हांणी	O
+कार्याबळींत	O
+स्पश्ट	O
+केले	O
+
+# sent_id = gold00171
+# source = dev.txt:95
+# category = 01_literature
+# split = dev
+# text = तातूत साहित्यीक लोक आसतात, विचारवंत आसतात, सोयरेधायरे आसतात आनी बरें मागपी आसतात.
+# preannotation = gazetteer+rules
+तातूत	O
+साहित्यीक	O
+लोक	O
+आसतात	O
+विचारवंत	O
+आसतात	O
+सोयरेधायरे	O
+आसतात	O
+आनी	O
+बरें	O
+मागपी	O
+आसतात	O
+
+# sent_id = gold00172
+# source = dev.txt:97260
+# category = 04_culture_history
+# split = dev
+# text = हे चर्चेतल्यान जे नेम थारायले ते अकादेमीच्या वावुरपी मंडळामुखार दवरले.
+# preannotation = gazetteer+rules
+हे	O
+चर्चेतल्यान	O
+जे	O
+नेम	O
+थारायले	O
+ते	O
+अकादेमीच्या	O
+वावुरपी	O
+मंडळामुखार	O
+दवरले	O
+
+# sent_id = gold00173
+# source = dev.txt:723
+# category = 01_literature
+# split = dev
+# text = विद्रूप आशिल्लें जाल्यार म्हाका कोण पळोवंचो नाशिल्लो!
+# preannotation = gazetteer+rules
+विद्रूप	O
+आशिल्लें	O
+जाल्यार	O
+म्हाका	O
+कोण	O
+पळोवंचो	O
+नाशिल्लो	O
+
+# sent_id = gold00174
+# source = dev.txt:97454
+# category = 04_culture_history
+# split = dev
+# text = देखून हीं रूपां बरयतना शा अक्षरच उपकारावचें.
+# preannotation = gazetteer+rules
+देखून	O
+हीं	O
+रूपां	O
+बरयतना	O
+शा	O
+अक्षरच	O
+उपकारावचें	O
+
+# sent_id = gold00175
+# source = dev.txt:57641
+# category = 02_news_media
+# split = dev
+# text = 'पणजी: आमी जितले आधुनीक जातात तितले आमी संस्कृताये पासून 'पयस वतात.
+# preannotation = gazetteer+rules
+पणजी	B-LOC
+आमी	O
+जितले	O
+आधुनीक	O
+जातात	O
+तितले	O
+आमी	O
+संस्कृताये	O
+पासून	O
+पयस	O
+वतात	O
+
+# sent_id = gold00176
+# source = dev.txt:125903
+# category = 06_web_articles
+# split = dev
+# text = मध्यांतरा मेरेन भारत 4-0 असो मुखार आशिल्लो.
+# preannotation = gazetteer+rules
+मध्यांतरा	O
+मेरेन	O
+भारत	B-LOC
+4	O
+0	O
+असो	O
+मुखार	O
+आशिल्लो	O
+
+# sent_id = gold00177
+# source = dev.txt:97417
+# category = 04_culture_history
+# split = dev
+# text = वयर दिल्ल्या रुपांनीय तो तसोच म्हणून नाकया अनुनासीकतायेची कुरू (-) व चेर दिवची.
+# preannotation = gazetteer+rules
+वयर	O
+दिल्ल्या	O
+रुपांनीय	O
+तो	O
+तसोच	O
+म्हणून	O
+नाकया	O
+अनुनासीकतायेची	O
+कुरू	O
+व	O
+चेर	O
+दिवची	O
+
+# sent_id = gold00178
+# source = dev.txt:2601
+# category = 01_literature
+# split = dev
+# text = लक्ष्मीची पूजा कशी करपाची हे जयंतिक खबर आसलें.
+# preannotation = gazetteer+rules
+लक्ष्मीची	O
+पूजा	O
+कशी	O
+करपाची	O
+हे	O
+जयंतिक	O
+खबर	O
+आसलें	O
+
+# sent_id = gold00179
+# source = dev.txt:81905
+# category = 02_news_media
+# split = dev
+# text = ओलो आनी सुको कोयर वेगळो दवरपी खूब थोडे लोक.
+# preannotation = gazetteer+rules
+ओलो	O
+आनी	O
+सुको	O
+कोयर	O
+वेगळो	O
+दवरपी	O
+खूब	O
+थोडे	O
+लोक	O
+
+# sent_id = gold00180
+# source = dev.txt:130465
+# category = 06_web_articles
+# split = dev
+# text = मजगतीं, इंग्लंडाचे दोन यत्न फसल्या उपरांत 35व्या मिनटाक ज्यूड बेलिंगहॅमान हेडर वरवीं इंग्लंडाचो पयलो गोल केलो.
+# preannotation = gazetteer+rules
+मजगतीं	O
+इंग्लंडाचे	B-LOC
+दोन	O
+यत्न	O
+फसल्या	O
+उपरांत	O
+35	O
+व्या	O
+मिनटाक	O
+ज्यूड	O
+बेलिंगहॅमान	O
+हेडर	O
+वरवीं	O
+इंग्लंडाचो	B-LOC
+पयलो	O
+गोल	O
+केलो	O
+
+# sent_id = gold00181
+# source = dev.txt:86998
+# category = 02_news_media
+# split = dev
+# text = गांवांत पाविल्ले कडेन तांची नदर सात -आठ
+# preannotation = gazetteer+rules
+गांवांत	O
+पाविल्ले	O
+कडेन	O
+तांची	O
+नदर	O
+सात	O
+आठ	O
+
+# sent_id = gold00182
+# source = dev.txt:97421
+# category = 04_culture_history
+# split = dev
+# text = हे खातीर, म्हजे, तुमचे वांगडा, ताचे मुखार, तांचे सयत.
+# preannotation = gazetteer+rules
+हे	O
+खातीर	O
+म्हजे	O
+तुमचे	O
+वांगडा	O
+ताचे	O
+मुखार	O
+तांचे	O
+सयत	O
+
+# sent_id = gold00183
+# source = dev.txt:635
+# category = 01_literature
+# split = dev
+# text = म्हज्या आंगांतलो खंयचो भाग तुका पळोवपाक जाय? "
+# preannotation = gazetteer+rules
+म्हज्या	O
+आंगांतलो	O
+खंयचो	O
+भाग	O
+तुका	O
+पळोवपाक	O
+जाय	O
+
+# sent_id = gold00184
+# source = dev.txt:128085
+# category = 06_web_articles
+# split = dev
+# text = मातये सावन तयार केल्ली गणपतीची मूर्ती वा ताचे वांगडा नाल्ल, पत्री इ. हांच्या रूपांत वेगवेगळ्या तरेन महादेव आनी पार्वतीची केल्ली पूजा आसूं, सैमाच्या खंयच्या ना खंयच्या घटकाचे प्रतिकात्मक रूपांत अस्तित्व ह्या वेळार आमकां दिसून येता.
+# preannotation = gazetteer+rules
+मातये	O
+सावन	O
+तयार	O
+केल्ली	O
+गणपतीची	O
+मूर्ती	O
+वा	O
+ताचे	O
+वांगडा	O
+नाल्ल	O
+पत्री	B-PER
+इ	I-PER
+हांच्या	O
+रूपांत	O
+वेगवेगळ्या	O
+तरेन	O
+महादेव	O
+आनी	O
+पार्वतीची	O
+केल्ली	O
+पूजा	O
+आसूं	O
+सैमाच्या	O
+खंयच्या	O
+ना	O
+खंयच्या	O
+घटकाचे	O
+प्रतिकात्मक	O
+रूपांत	O
+अस्तित्व	O
+ह्या	O
+वेळार	O
+आमकां	O
+दिसून	O
+येता	O
+
+# sent_id = gold00185
+# source = dev.txt:88600
+# category = 02_news_media
+# split = dev
+# text = वरिश्ठ पत्रकारांनी सरकाराच्या फाटल्यान लागून करून घेतिल्ली गोंय पत्रकार कल्याण निधी येवजण देशाक आदर्श जावंक शकता.
+# preannotation = gazetteer+rules
+वरिश्ठ	O
+पत्रकारांनी	O
+सरकाराच्या	O
+फाटल्यान	O
+लागून	O
+करून	O
+घेतिल्ली	O
+गोंय	B-LOC
+पत्रकार	O
+कल्याण	O
+निधी	O
+येवजण	O
+देशाक	O
+आदर्श	O
+जावंक	O
+शकता	O
+
+# sent_id = gold00186
+# source = dev.txt:127552
+# category = 06_web_articles
+# split = dev
+# text = एकाद्री गजाल घडली जाल्यार ताचो थेट संबंद पर्यटना कडेन जोडचो न्हय.
+# preannotation = gazetteer+rules
+एकाद्री	O
+गजाल	O
+घडली	O
+जाल्यार	O
+ताचो	O
+थेट	O
+संबंद	O
+पर्यटना	O
+कडेन	O
+जोडचो	O
+न्हय	O
+
+# sent_id = gold00187
+# source = dev.txt:123
+# category = 01_literature
+# split = dev
+# text = बरयल्यार अतिताय दिसतली पूण बरयलेबगर राव नजो - लग्नाआदीं बरयिल्ली कादंबरी आच अठरा वर्सानी उजवाडा हाडपाक म्हजो सांगाती आनी इश्ट पुंडलीक नायक हाचो फुडाकार आनी कश्ट कारण थरल्यात.
+# preannotation = gazetteer+rules
+बरयल्यार	O
+अतिताय	O
+दिसतली	O
+पूण	O
+बरयलेबगर	O
+राव	O
+नजो	O
+लग्नाआदीं	O
+बरयिल्ली	O
+कादंबरी	O
+आच	O
+अठरा	O
+वर्सानी	O
+उजवाडा	O
+हाडपाक	O
+म्हजो	O
+सांगाती	O
+आनी	O
+इश्ट	O
+पुंडलीक	O
+नायक	O
+हाचो	O
+फुडाकार	O
+आनी	O
+कश्ट	O
+कारण	O
+थरल्यात	O
+
+# sent_id = gold00188
+# source = dev.txt:97333
+# category = 04_culture_history
+# split = dev
+# text = किलल, चित्र, शिस्त, खिस्त, ज्युस्त, चिन्ह, दिश्ट , हें सोपत्या अक्षरांतलें 'अकारान्त' (अ न सोंपपी) जोडगीर 'रेफ' दिल्लें आसता, तेन्ना ताचे आदलो इ - कार वा उ - कार दीर्घ (लांब) बरोवचो.
+# preannotation = gazetteer+rules
+किलल	O
+चित्र	O
+शिस्त	O
+खिस्त	O
+ज्युस्त	O
+चिन्ह	O
+दिश्ट	O
+हें	O
+सोपत्या	O
+अक्षरांतलें	O
+अकारान्त	O
+अ	O
+न	O
+सोंपपी	O
+जोडगीर	O
+रेफ	O
+दिल्लें	O
+आसता	O
+तेन्ना	O
+ताचे	O
+आदलो	O
+इ	O
+कार	O
+वा	O
+उ	O
+कार	O
+दीर्घ	O
+लांब	O
+बरोवचो	O
+
+# sent_id = gold00189
+# source = dev.txt:2605
+# category = 01_literature
+# split = dev
+# text = " चलयेभुरग्यान देवाक आफडूंक फावना ' अकदीस देवान्याकडेन गेल्ल्यावेळार बापायन जयंतिक शिटकायलें.
+# preannotation = gazetteer+rules
+चलयेभुरग्यान	O
+देवाक	O
+आफडूंक	O
+फावना	O
+अकदीस	O
+देवान्याकडेन	O
+गेल्ल्यावेळार	O
+बापायन	O
+जयंतिक	O
+शिटकायलें	O
+
+# sent_id = gold00190
+# source = dev.txt:116911
+# category = 06_web_articles
+# split = dev
+# text = श्रीशंकरान प्रसन्न जावन 'तूं कोणा कडल्यानूच मरचो ना, पूण एके बायलेच्या हातांतल्यान तुका मरण येतलें' असो वर दिलो.
+# preannotation = gazetteer+rules
+श्रीशंकरान	O
+प्रसन्न	O
+जावन	O
+तूं	O
+कोणा	O
+कडल्यानूच	O
+मरचो	O
+ना	O
+पूण	O
+एके	O
+बायलेच्या	O
+हातांतल्यान	O
+तुका	O
+मरण	O
+येतलें	O
+असो	O
+वर	O
+दिलो	O
+
+# sent_id = gold00191
+# source = dev.txt:88217
+# category = 02_news_media
+# split = dev
+# text = बसका घेवन एनईपीचे कार्यवाहीचो नियाळ मुख्यमंत्री डॉ. प्रमोद सावंत हांणी घेतलो.
+# preannotation = gazetteer+rules
+बसका	O
+घेवन	O
+एनईपीचे	O
+कार्यवाहीचो	O
+नियाळ	O
+मुख्यमंत्री	O
+डॉ	O
+प्रमोद	B-PER
+सावंत	I-PER
+हांणी	O
+घेतलो	O
+
+# sent_id = gold00192
+# source = dev.txt:97472
+# category = 04_culture_history
+# split = dev
+# text = नेम: ३१ म्हयने अशे बरोवचे: जानेवारी, फेब्रुवारी, मार्च, एप्रील, मे, जून, जुलय, ऑगस्ट, सप्टेंबर ऑक्टोबर, नोव्हेंबर, डिसेंबर शण गोंयबाव
+# preannotation = gazetteer+rules
+नेम	O
+३१	O
+म्हयने	O
+अशे	O
+बरोवचे	O
+जानेवारी	O
+फेब्रुवारी	O
+मार्च	O
+एप्रील	O
+मे	O
+जून	O
+जुलय	O
+ऑगस्ट	O
+सप्टेंबर	O
+ऑक्टोबर	O
+नोव्हेंबर	O
+डिसेंबर	O
+शण	O
+गोंयबाव	O
+
+# sent_id = gold00193
+# source = dev.txt:97374
+# category = 04_culture_history
+# split = dev
+# text = देखीक:फुट फुट्टा फुट्टली तुट तुट्टालो तुट्टलें लुट लुट्टा लुट्टालें ' लुट्टलो () ज्या क्रियापदाचो धातू ठ अक्षरान सोंपता, त्या क्रियापदाचें अपूर्ण वर्तमानकाळी, अपूर्ण भूतकाळी आनी निश्चीत भूतकाळी रूप बरयतना, धातूंतलो मूळ ठ, ठु असो दाखोवचो आनी उपरांत ठ हैं अक्षर बरोवचें.
+# preannotation = gazetteer+rules
+देखीक	O
+फुट	O
+फुट्टा	O
+फुट्टली	O
+तुट	O
+तुट्टालो	O
+तुट्टलें	O
+लुट	O
+लुट्टा	O
+लुट्टालें	O
+लुट्टलो	O
+ज्या	O
+क्रियापदाचो	O
+धातू	O
+ठ	O
+अक्षरान	O
+सोंपता	O
+त्या	O
+क्रियापदाचें	O
+अपूर्ण	O
+वर्तमानकाळी	O
+अपूर्ण	O
+भूतकाळी	O
+आनी	O
+निश्चीत	O
+भूतकाळी	O
+रूप	O
+बरयतना	O
+धातूंतलो	O
+मूळ	O
+ठ	O
+ठु	O
+असो	O
+दाखोवचो	O
+आनी	O
+उपरांत	O
+ठ	O
+हैं	O
+अक्षर	O
+बरोवचें	O
+
+# sent_id = gold00194
+# source = dev.txt:2151
+# category = 01_literature
+# split = dev
+# text = " तो ना म्हणूनच तर आयलां हांव.
+# preannotation = gazetteer+rules
+तो	O
+ना	O
+म्हणूनच	O
+तर	O
+आयलां	O
+हांव	O
+
+# sent_id = gold00195
+# source = dev.txt:70417
+# category = 02_news_media
+# split = dev
+# text = घेतले जे जनतेक मात पसून मानवले नात.
+# preannotation = gazetteer+rules
+घेतले	O
+जे	O
+जनतेक	O
+मात	O
+पसून	O
+मानवले	O
+नात	O
+
+# sent_id = gold00196
+# source = dev.txt:130895
+# category = 06_web_articles
+# split = dev
+# text = एकदम अथांग काळख्या जंय लायट पसून पावंकना अशा एका गांवगिऱ्या वाठारांत आमी वचपाचें थारायलां.
+# preannotation = gazetteer+rules
+एकदम	O
+अथांग	O
+काळख्या	O
+जंय	O
+लायट	O
+पसून	O
+पावंकना	O
+अशा	O
+एका	O
+गांवगिऱ्या	O
+वाठारांत	O
+आमी	O
+वचपाचें	O
+थारायलां	O
+
+# sent_id = gold00197
+# source = dev.txt:115331
+# category = 06_web_articles
+# split = dev
+# text = ठाणे- महाराष्ट्र हांगच्या दुर्गेश परुळकर हांच्या 'महाभारतातील अलौलिक चरित्रे: खंड १, निष्काम कर्मयोगी भीष्म' ग्रंथाचे चारुदत्त पिंगळे, केरळीय श्रेत्र परिपालन समितीचे आचार्य पी पी एम नायर, यतिमाँ चेतनानंद सरस्वती हाचे हस्सुकीं प्रकाश जालें.
+# preannotation = gazetteer+rules
+ठाणे	O
+महाराष्ट्र	B-LOC
+हांगच्या	O
+दुर्गेश	B-PER
+परुळकर	I-PER
+हांच्या	O
+महाभारतातील	O
+अलौलिक	O
+चरित्रे	O
+खंड	O
+१	O
+निष्काम	O
+कर्मयोगी	O
+भीष्म	O
+ग्रंथाचे	O
+चारुदत्त	O
+पिंगळे	O
+केरळीय	O
+श्रेत्र	O
+परिपालन	O
+समितीचे	O
+आचार्य	O
+पी	O
+पी	O
+एम	O
+नायर	O
+यतिमाँ	O
+चेतनानंद	O
+सरस्वती	O
+हाचे	O
+हस्सुकीं	O
+प्रकाश	O
+जालें	O
+
+# sent_id = gold00198
+# source = dev.txt:21172
+# category = 02_news_media
+# split = dev
+# text = पूण 2007 उपरांत उटाक राजकी खुंटयाळ्याक बांदली असो आरोप शिरोडकार हांणी केलो.
+# preannotation = gazetteer+rules
+पूण	O
+2007	B-DATE
+उपरांत	O
+उटाक	O
+राजकी	O
+खुंटयाळ्याक	O
+बांदली	O
+असो	O
+आरोप	B-PER
+शिरोडकार	I-PER
+हांणी	O
+केलो	O
+
+# sent_id = gold00199
+# source = dev.txt:97429
+# category = 04_culture_history
+# split = dev
+# text = बायलेन काम केलें तिणें काम केलें
+# preannotation = gazetteer+rules
+बायलेन	O
+काम	O
+केलें	O
+तिणें	O
+काम	O
+केलें	O
+
+# sent_id = gold00200
+# source = dev.txt:133
+# category = 01_literature
+# split = dev
+# text = सत्येंद्र आतां अग्रलेख बरोवपाक आरंभ करतले.
+# preannotation = gazetteer+rules
+सत्येंद्र	O
+आतां	O
+अग्रलेख	O
+बरोवपाक	O
+आरंभ	O
+करतले	O
+

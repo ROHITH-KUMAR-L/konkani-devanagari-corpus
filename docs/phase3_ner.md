@@ -1,6 +1,6 @@
 # Phase 3: Named Entity Recognition (setup and first baselines)
 
-Status: **setup only.** The labels used here are an AI first-pass *silver* annotation of 300 sentences. They have not been checked by a human, so every number below is provisional. The numbers become reportable only after the team verifies the silver set (section 5).
+Status: **experimental pilot; no verified gold data yet.** The labels used here are an AI first-pass *silver* annotation of 300 sentences. They have not been checked by a human, so every score on them is provisional and measures agreement with those labels, not verified NER quality.
 
 ## 1. What was built
 
@@ -123,8 +123,16 @@ Example (Windows, from the repository root):
 
 An optional local FastText KeyedVectors file can be supplied with
 `--fasttext data\models\ft25.kv`; its dimension must match `--embedding-dim`.
-This is an experimental implementation only. No NER model was trained as part
-of the development update, and no new scores are claimed. Existing and future
-scores on `silver_*` files describe agreement with AI-generated, unverified
-labels; they are not human-gold results. Annotate and review a genuine gold
-test set before using these figures as evidence of NER quality.
+This is an experimental implementation. A CPU pilot has now been run on
+`silver_dev.conll` with `ft25.kv` initialization and evaluated on the untouched
+`silver_test.conll`. It scored micro P=0.0244, R=0.0055, F1=0.0089 (183 silver
+test entities). This is a weak pilot on a very small, AI-labelled training set;
+it is not evidence that the architecture is unsuitable, and it is not a gold
+evaluation. Outputs are `results/phase3/ner_bilstm_crf_scores.csv`,
+`ner_bilstm_crf_token_confusion.csv`, and `ner_bilstm_crf_predictions.conll`;
+the experimental checkpoint is `data/models/phase3_ner_bilstm_crf.pt`.
+
+All scores on `silver_*` files describe agreement with AI-generated,
+unverified labels; they are not human-gold results. Train on the new verified
+or AI-consensus splits only after the annotation protocol and blind test set
+are frozen, and keep the final test set out of model selection.

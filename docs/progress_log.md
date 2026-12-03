@@ -6,6 +6,17 @@ Before these sessions the repo had: README, PRD, the LDC-IL gold sample and OCR 
 
 ---
 
+## Local follow-up (3 Dec 2026)
+
+- Fixed `ner_gold_sample.py` so the generated test Label Studio JSON has no model predictions. Train/dev retain rule-based pre-annotations; the test CoNLL uses explicit `O` placeholders and is not labelled data.
+- Generated `data/eval/ner/gold/`: 600 train, 100 dev, 100 blind test, plus 200 shared examples in pre-annotated and blank variants. The single education document is present in train only; dev/test are stratified over the four categories available in those splits.
+- Validated the exported JSON task counts and blind-test property; all 65 repository unit tests pass.
+- Ran a CPU BiLSTM-CRF pilot using `silver_dev.conll` and `data/models/ft25.kv`, with `silver_test.conll` held out. Micro P=0.0244, R=0.0055, F1=0.0089 over 183 silver entities. This is a weak pilot against unverified AI labels, not a gold result. Outputs are in `results/phase3/ner_bilstm_crf_*`; checkpoint is git-ignored under `data/models/`.
+- GPU work remains blocked in this environment (`torch 2.15.0+cpu`, CUDA unavailable): character-LSTM rerun, transformer NER comparisons, and optional DAPT need a GPU runtime.
+- Existing segmentation/language review logs are already a Claude AI second pass; no independent second-model review of the similarity/analogy or OCR references was completed in this local follow-up.
+
+---
+
 ## Phase 1: corpus building and analysis
 
 ### Stage 1.1: Collection (brief steps 1–3)

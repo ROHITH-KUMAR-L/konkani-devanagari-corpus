@@ -1,0 +1,3588 @@
+[
+ {
+  "data": {
+   "text": "किळांच आयकून अरविंद आनी जयंति ताचे म्हन्यान आयली",
+   "tokens": [
+    "किळांच",
+    "आयकून",
+    "अरविंद",
+    "आनी",
+    "जयंति",
+    "ताचे",
+    "म्हन्यान",
+    "आयली"
+   ],
+   "sent_id": "gold00101",
+   "source": "dev.txt:3220",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "श्री सुरेश ज बोरकार हांणी बरयल्ल्या कोंकणीच्या व्याकरणा संबंदान चर्चा जाली तेन्ना शद्धलेखनाच्या नेमांचेरुय विचार जालो",
+   "tokens": [
+    "श्री",
+    "सुरेश",
+    "ज",
+    "बोरकार",
+    "हांणी",
+    "बरयल्ल्या",
+    "कोंकणीच्या",
+    "व्याकरणा",
+    "संबंदान",
+    "चर्चा",
+    "जाली",
+    "तेन्ना",
+    "शद्धलेखनाच्या",
+    "नेमांचेरुय",
+    "विचार",
+    "जालो"
+   ],
+   "sent_id": "gold00102",
+   "source": "dev.txt:97242",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00102_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 5,
+       "end": 19,
+       "text": "सुरेश ज बोरकार",
+       "labels": [
+        "PER"
+       ]
+      }
+     },
+     {
+      "id": "gold00102_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 36,
+       "end": 46,
+       "text": "कोंकणीच्या",
+       "labels": [
+        "MISC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "उतरां आनी तांचो अर्थ हीं दोन मुळावीं दृश्यां मुळावें घटक देखीक मातयेची मूर्त करपाची आसल्यार माती आनी उदक एकठांय हाडचीं पडटात",
+   "tokens": [
+    "उतरां",
+    "आनी",
+    "तांचो",
+    "अर्थ",
+    "हीं",
+    "दोन",
+    "मुळावीं",
+    "दृश्यां",
+    "मुळावें",
+    "घटक",
+    "देखीक",
+    "मातयेची",
+    "मूर्त",
+    "करपाची",
+    "आसल्यार",
+    "माती",
+    "आनी",
+    "उदक",
+    "एकठांय",
+    "हाडचीं",
+    "पडटात"
+   ],
+   "sent_id": "gold00103",
+   "source": "dev.txt:99259",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ह्या वेळार ज्येश्ठ खेळगडे आनी पंच तुकाराम नायक आनी खेळां पत्रकार नरेश गावणेकार हांचो स्मरणचिन्न दिवन भोवमान केलो",
+   "tokens": [
+    "ह्या",
+    "वेळार",
+    "ज्येश्ठ",
+    "खेळगडे",
+    "आनी",
+    "पंच",
+    "तुकाराम",
+    "नायक",
+    "आनी",
+    "खेळां",
+    "पत्रकार",
+    "नरेश",
+    "गावणेकार",
+    "हांचो",
+    "स्मरणचिन्न",
+    "दिवन",
+    "भोवमान",
+    "केलो"
+   ],
+   "sent_id": "gold00104",
+   "source": "dev.txt:15029",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00104_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 65,
+       "end": 78,
+       "text": "नरेश गावणेकार",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "जागरांतली पदां सवंगाक फाव सारकी भुंयेकडेन नातें सागपी आसतात",
+   "tokens": [
+    "जागरांतली",
+    "पदां",
+    "सवंगाक",
+    "फाव",
+    "सारकी",
+    "भुंयेकडेन",
+    "नातें",
+    "सागपी",
+    "आसतात"
+   ],
+   "sent_id": "gold00105",
+   "source": "dev.txt:141184",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "प्रस्न विचारतकच कृष्णान पांडवांक म्हणलें हें पळयात तुमी जर आतां आपलो हक्क सोडून दिलो जाल्यार त्या दुर्योधनाक आनीक",
+   "tokens": [
+    "प्रस्न",
+    "विचारतकच",
+    "कृष्णान",
+    "पांडवांक",
+    "म्हणलें",
+    "हें",
+    "पळयात",
+    "तुमी",
+    "जर",
+    "आतां",
+    "आपलो",
+    "हक्क",
+    "सोडून",
+    "दिलो",
+    "जाल्यार",
+    "त्या",
+    "दुर्योधनाक",
+    "आनीक"
+   ],
+   "sent_id": "gold00106",
+   "source": "dev.txt:55744",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बय न्हंय हय गरय हातूंत खंय जंय थंय हंय वयर हे अव्ययूय आसपावतात",
+   "tokens": [
+    "बय",
+    "न्हंय",
+    "हय",
+    "गरय",
+    "हातूंत",
+    "खंय",
+    "जंय",
+    "थंय",
+    "हंय",
+    "वयर",
+    "हे",
+    "अव्ययूय",
+    "आसपावतात"
+   ],
+   "sent_id": "gold00107",
+   "source": "dev.txt:97314",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "सगळ्यांल्यो नदरो म्हज्या आंगलोटार पडूक लागल्यो",
+   "tokens": [
+    "सगळ्यांल्यो",
+    "नदरो",
+    "म्हज्या",
+    "आंगलोटार",
+    "पडूक",
+    "लागल्यो"
+   ],
+   "sent_id": "gold00108",
+   "source": "dev.txt:626",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "कांडा हे हरयाणाचे आदले आमदार हवाईसुंदरी गितीका शर्मा हांणी आत्महत्या करतना चिटयेंत कांडा हांचें नांव बरयिल्लें",
+   "tokens": [
+    "कांडा",
+    "हे",
+    "हरयाणाचे",
+    "आदले",
+    "आमदार",
+    "हवाईसुंदरी",
+    "गितीका",
+    "शर्मा",
+    "हांणी",
+    "आत्महत्या",
+    "करतना",
+    "चिटयेंत",
+    "कांडा",
+    "हांचें",
+    "नांव",
+    "बरयिल्लें"
+   ],
+   "sent_id": "gold00109",
+   "source": "dev.txt:124858",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00109_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 40,
+       "end": 52,
+       "text": "गितीका शर्मा",
+       "labels": [
+        "PER"
+       ]
+      }
+     },
+     {
+      "id": "gold00109_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 75,
+       "end": 88,
+       "text": "चिटयेंत कांडा",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "भाशेन उ कारान सोंपतात त्या उतरांनी निमाणो उ कार दीर्घ लांब बरोवचो",
+   "tokens": [
+    "भाशेन",
+    "उ",
+    "कारान",
+    "सोंपतात",
+    "त्या",
+    "उतरांनी",
+    "निमाणो",
+    "उ",
+    "कार",
+    "दीर्घ",
+    "लांब",
+    "बरोवचो"
+   ],
+   "sent_id": "gold00110",
+   "source": "dev.txt:97323",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "आदले संचालक अनुप देसाय परिशदेंत म्हायती दितना",
+   "tokens": [
+    "आदले",
+    "संचालक",
+    "अनुप",
+    "देसाय",
+    "परिशदेंत",
+    "म्हायती",
+    "दितना"
+   ],
+   "sent_id": "gold00111",
+   "source": "dev.txt:83279",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हांव इतलो वेळ ओग्गी रावन आयकतालें",
+   "tokens": [
+    "हांव",
+    "इतलो",
+    "वेळ",
+    "ओग्गी",
+    "रावन",
+    "आयकतालें"
+   ],
+   "sent_id": "gold00112",
+   "source": "dev.txt:581",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हे नेम थारावपाच्या संबंदान जांणी चर्चेत वांटो घेतलो मोलादीक सुचोवण्यो केल्यो वा आपणाल्या अभ्यासाचो लाब दिलो तांची अकादेमी उपकारी आसा",
+   "tokens": [
+    "हे",
+    "नेम",
+    "थारावपाच्या",
+    "संबंदान",
+    "जांणी",
+    "चर्चेत",
+    "वांटो",
+    "घेतलो",
+    "मोलादीक",
+    "सुचोवण्यो",
+    "केल्यो",
+    "वा",
+    "आपणाल्या",
+    "अभ्यासाचो",
+    "लाब",
+    "दिलो",
+    "तांची",
+    "अकादेमी",
+    "उपकारी",
+    "आसा"
+   ],
+   "sent_id": "gold00113",
+   "source": "dev.txt:97270",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "कार्याबळीक प्राचार्य डॉ राजेंद्र कुंभारजुवेंकार एन एस एस ची कार्यावव्ठ अधिकारी प्रा सोनीया",
+   "tokens": [
+    "कार्याबळीक",
+    "प्राचार्य",
+    "डॉ",
+    "राजेंद्र",
+    "कुंभारजुवेंकार",
+    "एन",
+    "एस",
+    "एस",
+    "ची",
+    "कार्यावव्ठ",
+    "अधिकारी",
+    "प्रा",
+    "सोनीया"
+   ],
+   "sent_id": "gold00114",
+   "source": "dev.txt:55467",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00114_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 24,
+       "end": 50,
+       "text": "राजेंद्र कुंभारजुवेंकार एन",
+       "labels": [
+        "PER"
+       ]
+      }
+     },
+     {
+      "id": "gold00114_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 84,
+       "end": 90,
+       "text": "सोनीया",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "च च् च् दुसरे बायलेचो चुरचुरो",
+   "tokens": [
+    "च",
+    "च्",
+    "च्",
+    "दुसरे",
+    "बायलेचो",
+    "चुरचुरो"
+   ],
+   "sent_id": "gold00115",
+   "source": "dev.txt:2364",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ते उपरांत मॅक्सवेलान उत्कृश्ट फिल्डिंगे वरवीं दुसरो ओपनर विक्रमजीत सिंग 25 हाका धांव बाद केलो",
+   "tokens": [
+    "ते",
+    "उपरांत",
+    "मॅक्सवेलान",
+    "उत्कृश्ट",
+    "फिल्डिंगे",
+    "वरवीं",
+    "दुसरो",
+    "ओपनर",
+    "विक्रमजीत",
+    "सिंग",
+    "25",
+    "हाका",
+    "धांव",
+    "बाद",
+    "केलो"
+   ],
+   "sent_id": "gold00116",
+   "source": "dev.txt:113525",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "1942 या वर्सा भारत छोडो आन्दोलनांत वाटो घेता आसतना अरूणाजीन प्रकट रूपान रावून बंखणीन वचपापरस भूमिगत रावोन चळवळ फुडे व्हरपाचो निर्णय घेतलो",
+   "tokens": [
+    "1942",
+    "या",
+    "वर्सा",
+    "भारत",
+    "छोडो",
+    "आन्दोलनांत",
+    "वाटो",
+    "घेता",
+    "आसतना",
+    "अरूणाजीन",
+    "प्रकट",
+    "रूपान",
+    "रावून",
+    "बंखणीन",
+    "वचपापरस",
+    "भूमिगत",
+    "रावोन",
+    "चळवळ",
+    "फुडे",
+    "व्हरपाचो",
+    "निर्णय",
+    "घेतलो"
+   ],
+   "sent_id": "gold00117",
+   "source": "dev.txt:142771",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00117_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 0,
+       "end": 4,
+       "text": "1942",
+       "labels": [
+        "DATE"
+       ]
+      }
+     },
+     {
+      "id": "gold00117_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 14,
+       "end": 18,
+       "text": "भारत",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "पूण फाटलीं 2 वर्सा प्रशासकीय समिती गोवा डेरीचे वेव्हार वेवस्थापन करता",
+   "tokens": [
+    "पूण",
+    "फाटलीं",
+    "2",
+    "वर्सा",
+    "प्रशासकीय",
+    "समिती",
+    "गोवा",
+    "डेरीचे",
+    "वेव्हार",
+    "वेवस्थापन",
+    "करता"
+   ],
+   "sent_id": "gold00118",
+   "source": "dev.txt:83289",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "सामान्यपणान बरयतना मात वयल्यो कुरवो वापरच्यो न्हय",
+   "tokens": [
+    "सामान्यपणान",
+    "बरयतना",
+    "मात",
+    "वयल्यो",
+    "कुरवो",
+    "वापरच्यो",
+    "न्हय"
+   ],
+   "sent_id": "gold00119",
+   "source": "dev.txt:97304",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "जीव मुठीत घेवन हांव भियेल्लेवरी मोटारीत बशिल्लें",
+   "tokens": [
+    "जीव",
+    "मुठीत",
+    "घेवन",
+    "हांव",
+    "भियेल्लेवरी",
+    "मोटारीत",
+    "बशिल्लें"
+   ],
+   "sent_id": "gold00120",
+   "source": "dev.txt:2032",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "आनी इतलो वेळ तंदरीन आशिल्लें हांव अकस्मात जागें जालें",
+   "tokens": [
+    "आनी",
+    "इतलो",
+    "वेळ",
+    "तंदरीन",
+    "आशिल्लें",
+    "हांव",
+    "अकस्मात",
+    "जागें",
+    "जालें"
+   ],
+   "sent_id": "gold00121",
+   "source": "dev.txt:763",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "गोंयच्या स्वताच्या फिल्म सिटी प्रकल्पा विशीं उलयतना आमी देशभरांतल्या नामनेच्या फिल्म सिटींचो विचार करपाची गरज आसा हैदराबादांतलें रामोजी फिल्म सिटी सगळ्यांत उल्लेखनीय आसा",
+   "tokens": [
+    "गोंयच्या",
+    "स्वताच्या",
+    "फिल्म",
+    "सिटी",
+    "प्रकल्पा",
+    "विशीं",
+    "उलयतना",
+    "आमी",
+    "देशभरांतल्या",
+    "नामनेच्या",
+    "फिल्म",
+    "सिटींचो",
+    "विचार",
+    "करपाची",
+    "गरज",
+    "आसा",
+    "हैदराबादांतलें",
+    "रामोजी",
+    "फिल्म",
+    "सिटी",
+    "सगळ्यांत",
+    "उल्लेखनीय",
+    "आसा"
+   ],
+   "sent_id": "gold00122",
+   "source": "dev.txt:30375",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00122_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 0,
+       "end": 8,
+       "text": "गोंयच्या",
+       "labels": [
+        "LOC"
+       ]
+      }
+     },
+     {
+      "id": "gold00122_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 114,
+       "end": 128,
+       "text": "हैदराबादांतलें",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "आल्मित्येफ्सक चीस्तॉपल झिल्येन डॉल्स्क यिलाबूगा आग्रिस हीं थंयची मुखेल शारां",
+   "tokens": [
+    "आल्मित्येफ्सक",
+    "चीस्तॉपल",
+    "झिल्येन",
+    "डॉल्स्क",
+    "यिलाबूगा",
+    "आग्रिस",
+    "हीं",
+    "थंयची",
+    "मुखेल",
+    "शारां"
+   ],
+   "sent_id": "gold00123",
+   "source": "dev.txt:102091",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "नेम वयर दिल्लो तकठो फक्त अ ए आनी आ ह्या स्वरांचे वेगवेगळे उच्चार कळचे",
+   "tokens": [
+    "नेम",
+    "वयर",
+    "दिल्लो",
+    "तकठो",
+    "फक्त",
+    "अ",
+    "ए",
+    "आनी",
+    "आ",
+    "ह्या",
+    "स्वरांचे",
+    "वेगवेगळे",
+    "उच्चार",
+    "कळचे"
+   ],
+   "sent_id": "gold00124",
+   "source": "dev.txt:97302",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हाचे आदीं केंद्रीय मंत्र्यांनी राजिनामे दिल्यात",
+   "tokens": [
+    "हाचे",
+    "आदीं",
+    "केंद्रीय",
+    "मंत्र्यांनी",
+    "राजिनामे",
+    "दिल्यात"
+   ],
+   "sent_id": "gold00125",
+   "source": "dev.txt:85178",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "2 2 गोवा कोंकणी अकादेमी फोन नं २३३३४९१ ९२ ९३ 3 स्वर्णमुद्रा प्रिंट्स",
+   "tokens": [
+    "2",
+    "2",
+    "गोवा",
+    "कोंकणी",
+    "अकादेमी",
+    "फोन",
+    "नं",
+    "२३३३४९१",
+    "९२",
+    "९३",
+    "3",
+    "स्वर्णमुद्रा",
+    "प्रिंट्स"
+   ],
+   "sent_id": "gold00126",
+   "source": "dev.txt:97478",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00126_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 9,
+       "end": 15,
+       "text": "कोंकणी",
+       "labels": [
+        "MISC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हांवें तीरान ताजेर फातोर मोखलो आनी ताका धांवडायलो",
+   "tokens": [
+    "हांवें",
+    "तीरान",
+    "ताजेर",
+    "फातोर",
+    "मोखलो",
+    "आनी",
+    "ताका",
+    "धांवडायलो"
+   ],
+   "sent_id": "gold00127",
+   "source": "dev.txt:1700",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "मात आतां उत्तर प्रदेश बिहारांत विद्यार्थी आनी तरणाट्यांनी आंदोलन सुरू केलां",
+   "tokens": [
+    "मात",
+    "आतां",
+    "उत्तर",
+    "प्रदेश",
+    "बिहारांत",
+    "विद्यार्थी",
+    "आनी",
+    "तरणाट्यांनी",
+    "आंदोलन",
+    "सुरू",
+    "केलां"
+   ],
+   "sent_id": "gold00128",
+   "source": "dev.txt:106680",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00128_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 9,
+       "end": 21,
+       "text": "उत्तर प्रदेश",
+       "labels": [
+        "LOC"
+       ]
+      }
+     },
+     {
+      "id": "gold00128_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 22,
+       "end": 30,
+       "text": "बिहारांत",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "तांच्या अभ्यासाची खोलाय वाडत गेली तशे कांय नेमूय बदलत गेल्ले दिसतात",
+   "tokens": [
+    "तांच्या",
+    "अभ्यासाची",
+    "खोलाय",
+    "वाडत",
+    "गेली",
+    "तशे",
+    "कांय",
+    "नेमूय",
+    "बदलत",
+    "गेल्ले",
+    "दिसतात"
+   ],
+   "sent_id": "gold00129",
+   "source": "dev.txt:97227",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "वैजकी अभियांत्रिकी फार्मसी आनी हेर अभ्यास्क्रमां खातीर इत्सूक आशिल्ले विद्यार्थीय म्हाविद्यालयांत प्रवेशा खातीर अर्ज करतात",
+   "tokens": [
+    "वैजकी",
+    "अभियांत्रिकी",
+    "फार्मसी",
+    "आनी",
+    "हेर",
+    "अभ्यास्क्रमां",
+    "खातीर",
+    "इत्सूक",
+    "आशिल्ले",
+    "विद्यार्थीय",
+    "म्हाविद्यालयांत",
+    "प्रवेशा",
+    "खातीर",
+    "अर्ज",
+    "करतात"
+   ],
+   "sent_id": "gold00130",
+   "source": "dev.txt:12510",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "सपनाच्या दुदार पोशिल्लो तो भुरगो समाजाक बुद्द शिकोवपाक फुडें सरता",
+   "tokens": [
+    "सपनाच्या",
+    "दुदार",
+    "पोशिल्लो",
+    "तो",
+    "भुरगो",
+    "समाजाक",
+    "बुद्द",
+    "शिकोवपाक",
+    "फुडें",
+    "सरता"
+   ],
+   "sent_id": "gold00131",
+   "source": "dev.txt:2481",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "केळीं खावन शक्त वाडोवप हें खूब बरें",
+   "tokens": [
+    "केळीं",
+    "खावन",
+    "शक्त",
+    "वाडोवप",
+    "हें",
+    "खूब",
+    "बरें"
+   ],
+   "sent_id": "gold00132",
+   "source": "dev.txt:110672",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "अ ळ चो देठ काडून य जोडचें",
+   "tokens": [
+    "अ",
+    "ळ",
+    "चो",
+    "देठ",
+    "काडून",
+    "य",
+    "जोडचें"
+   ],
+   "sent_id": "gold00133",
+   "source": "dev.txt:97357",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "चड करुन गर्मेचे दीस आशिल्लान ते आंबे काळींग आडसरांचो फराळ करतात",
+   "tokens": [
+    "चड",
+    "करुन",
+    "गर्मेचे",
+    "दीस",
+    "आशिल्लान",
+    "ते",
+    "आंबे",
+    "काळींग",
+    "आडसरांचो",
+    "फराळ",
+    "करतात"
+   ],
+   "sent_id": "gold00134",
+   "source": "dev.txt:107530",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बापूय वचनाफुडें हांव बेगीबेगीन सुशमागेर गेलें आनी पयलीं सत्यवार्ता पेपर सोदूंक लागले",
+   "tokens": [
+    "बापूय",
+    "वचनाफुडें",
+    "हांव",
+    "बेगीबेगीन",
+    "सुशमागेर",
+    "गेलें",
+    "आनी",
+    "पयलीं",
+    "सत्यवार्ता",
+    "पेपर",
+    "सोदूंक",
+    "लागले"
+   ],
+   "sent_id": "gold00135",
+   "source": "dev.txt:1294",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "चडांत चड घाणयारें उदक शुद्ध जावपाक जाय जाल्यार एसटीपींचो आंकडो वाडोवचो पडटलो",
+   "tokens": [
+    "चडांत",
+    "चड",
+    "घाणयारें",
+    "उदक",
+    "शुद्ध",
+    "जावपाक",
+    "जाय",
+    "जाल्यार",
+    "एसटीपींचो",
+    "आंकडो",
+    "वाडोवचो",
+    "पडटलो"
+   ],
+   "sent_id": "gold00136",
+   "source": "dev.txt:88356",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "देवाच्या लोकांचे बरें करपाक आपल्याक सगळे कार्डिनल मजत करतले अशें पोप फ्रांसीस हांणी म्हणलां",
+   "tokens": [
+    "देवाच्या",
+    "लोकांचे",
+    "बरें",
+    "करपाक",
+    "आपल्याक",
+    "सगळे",
+    "कार्डिनल",
+    "मजत",
+    "करतले",
+    "अशें",
+    "पोप",
+    "फ्रांसीस",
+    "हांणी",
+    "म्हणलां"
+   ],
+   "sent_id": "gold00137",
+   "source": "dev.txt:107145",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00137_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 65,
+       "end": 77,
+       "text": "पोप फ्रांसीस",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "आठ अठ्ठावीस अठ्ठेचाळीस आठसठ अठ्ठ्यांयशीं णव एकुणतीस एकुणपन्नास एकुणसत्तर एकुण्णव्वद",
+   "tokens": [
+    "आठ",
+    "अठ्ठावीस",
+    "अठ्ठेचाळीस",
+    "आठसठ",
+    "अठ्ठ्यांयशीं",
+    "णव",
+    "एकुणतीस",
+    "एकुणपन्नास",
+    "एकुणसत्तर",
+    "एकुण्णव्वद"
+   ],
+   "sent_id": "gold00138",
+   "source": "dev.txt:97468",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "दाबोळे नौदळाचें विमानतळ आशिल्ल्यान ह्या इमारतींक लागून सुरक्षेचो प्रस्त उप्रासला",
+   "tokens": [
+    "दाबोळे",
+    "नौदळाचें",
+    "विमानतळ",
+    "आशिल्ल्यान",
+    "ह्या",
+    "इमारतींक",
+    "लागून",
+    "सुरक्षेचो",
+    "प्रस्त",
+    "उप्रासला"
+   ],
+   "sent_id": "gold00139",
+   "source": "dev.txt:24276",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "त्या अधाशाची नदर तुजे कुडीचेर आशिल्ली साडयेचेर न्ही",
+   "tokens": [
+    "त्या",
+    "अधाशाची",
+    "नदर",
+    "तुजे",
+    "कुडीचेर",
+    "आशिल्ली",
+    "साडयेचेर",
+    "न्ही"
+   ],
+   "sent_id": "gold00140",
+   "source": "dev.txt:1805",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "म्हजी चिंतना सोंपचे आदींच ते दोगूय घरांत भितर सरले",
+   "tokens": [
+    "म्हजी",
+    "चिंतना",
+    "सोंपचे",
+    "आदींच",
+    "ते",
+    "दोगूय",
+    "घरांत",
+    "भितर",
+    "सरले"
+   ],
+   "sent_id": "gold00141",
+   "source": "dev.txt:2394",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "नागरिकांच्या मरणाक आनी वाठाराच्या विनाशाक कारणीभूत ठरले",
+   "tokens": [
+    "नागरिकांच्या",
+    "मरणाक",
+    "आनी",
+    "वाठाराच्या",
+    "विनाशाक",
+    "कारणीभूत",
+    "ठरले"
+   ],
+   "sent_id": "gold00142",
+   "source": "dev.txt:26030",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "४ र क दुसरें अक्षर जोडपाचें आसता तेन्ना तें रेफ जावन अशा अक्षरा वयर बरोवचें",
+   "tokens": [
+    "४",
+    "र",
+    "क",
+    "दुसरें",
+    "अक्षर",
+    "जोडपाचें",
+    "आसता",
+    "तेन्ना",
+    "तें",
+    "रेफ",
+    "जावन",
+    "अशा",
+    "अक्षरा",
+    "वयर",
+    "बरोवचें"
+   ],
+   "sent_id": "gold00143",
+   "source": "dev.txt:97359",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "दुसरो लॉबार्डीच्या पातशाच्या मुकुटाक लोखणाचो वेंटो करपाक घालो",
+   "tokens": [
+    "दुसरो",
+    "लॉबार्डीच्या",
+    "पातशाच्या",
+    "मुकुटाक",
+    "लोखणाचो",
+    "वेंटो",
+    "करपाक",
+    "घालो"
+   ],
+   "sent_id": "gold00144",
+   "source": "dev.txt:100619",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "इस्त्रायलचो ड्रग्स डिलर अटालाक अतिरिक्त दोन दीस पुलीस कोठी",
+   "tokens": [
+    "इस्त्रायलचो",
+    "ड्रग्स",
+    "डिलर",
+    "अटालाक",
+    "अतिरिक्त",
+    "दोन",
+    "दीस",
+    "पुलीस",
+    "कोठी"
+   ],
+   "sent_id": "gold00145",
+   "source": "dev.txt:3757",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "अशीं गणपतीची मुर्ती करपी कलाकारांची मुख्यमंत्राकडेन मागणी",
+   "tokens": [
+    "अशीं",
+    "गणपतीची",
+    "मुर्ती",
+    "करपी",
+    "कलाकारांची",
+    "मुख्यमंत्राकडेन",
+    "मागणी"
+   ],
+   "sent_id": "gold00146",
+   "source": "dev.txt:107766",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ताजो तो अवतार पळोवचे परस पोटाची भूक सोशिल्ली बरी अशें ह का दिसले",
+   "tokens": [
+    "ताजो",
+    "तो",
+    "अवतार",
+    "पळोवचे",
+    "परस",
+    "पोटाची",
+    "भूक",
+    "सोशिल्ली",
+    "बरी",
+    "अशें",
+    "ह",
+    "का",
+    "दिसले"
+   ],
+   "sent_id": "gold00147",
+   "source": "dev.txt:861",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "मागिल्लो आशिल्लो सांगिल्लो शिकिल्लो तिगिल्लो धरिल्लें पाजिल्लें गायिल्लें नाशिल्लें मांडिल्लें पेटयिल्ली बरयिल्ली गरयिल्ली फारायिल्ली बइयिल्ली खरपिल्लें उसपिल्लें तळशिल्लें फाफशिल्लें माइडिल्लें हे नेम २९ १ ते १०० आंकडे अक्षरी अशे बरोवचेः",
+   "tokens": [
+    "मागिल्लो",
+    "आशिल्लो",
+    "सांगिल्लो",
+    "शिकिल्लो",
+    "तिगिल्लो",
+    "धरिल्लें",
+    "पाजिल्लें",
+    "गायिल्लें",
+    "नाशिल्लें",
+    "मांडिल्लें",
+    "पेटयिल्ली",
+    "बरयिल्ली",
+    "गरयिल्ली",
+    "फारायिल्ली",
+    "बइयिल्ली",
+    "खरपिल्लें",
+    "उसपिल्लें",
+    "तळशिल्लें",
+    "फाफशिल्लें",
+    "माइडिल्लें",
+    "हे",
+    "नेम",
+    "२९",
+    "१",
+    "ते",
+    "१००",
+    "आंकडे",
+    "अक्षरी",
+    "अशे",
+    "बरोवचेः"
+   ],
+   "sent_id": "gold00148",
+   "source": "dev.txt:97460",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हें सगलें मतींत घेवन कोंकणी भाशा मंडळान शद्धलेखन ह्या विशयाचेर कांय शिबिरां घेतलीं आनी त्या शिबिरांतले चर्चेचेर आदारुन कांय नेम १९७३ वर्सा उजवाडायले",
+   "tokens": [
+    "हें",
+    "सगलें",
+    "मतींत",
+    "घेवन",
+    "कोंकणी",
+    "भाशा",
+    "मंडळान",
+    "शद्धलेखन",
+    "ह्या",
+    "विशयाचेर",
+    "कांय",
+    "शिबिरां",
+    "घेतलीं",
+    "आनी",
+    "त्या",
+    "शिबिरांतले",
+    "चर्चेचेर",
+    "आदारुन",
+    "कांय",
+    "नेम",
+    "१९७३",
+    "वर्सा",
+    "उजवाडायले"
+   ],
+   "sent_id": "gold00149",
+   "source": "dev.txt:97240",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00149_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 21,
+       "end": 39,
+       "text": "कोंकणी भाशा मंडळान",
+       "labels": [
+        "ORG"
+       ]
+      }
+     },
+     {
+      "id": "gold00149_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 128,
+       "end": 132,
+       "text": "१९७३",
+       "labels": [
+        "DATE"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "न्यायालयान आठ दिसांची दुबावितांक न्यायालयीन कोठी दिवपाचो निकाल दिलो",
+   "tokens": [
+    "न्यायालयान",
+    "आठ",
+    "दिसांची",
+    "दुबावितांक",
+    "न्यायालयीन",
+    "कोठी",
+    "दिवपाचो",
+    "निकाल",
+    "दिलो"
+   ],
+   "sent_id": "gold00150",
+   "source": "dev.txt:12392",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "चार यत्ता शिकोवन ताणे ताका घराच बसयिलें",
+   "tokens": [
+    "चार",
+    "यत्ता",
+    "शिकोवन",
+    "ताणे",
+    "ताका",
+    "घराच",
+    "बसयिलें"
+   ],
+   "sent_id": "gold00151",
+   "source": "dev.txt:2711",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बोनिफासियोचें काम आनी देणगी खूबशया संस्थांनी वलखल्यो आनी ताचो सत्कार आनी सनमान केलो",
+   "tokens": [
+    "बोनिफासियोचें",
+    "काम",
+    "आनी",
+    "देणगी",
+    "खूबशया",
+    "संस्थांनी",
+    "वलखल्यो",
+    "आनी",
+    "ताचो",
+    "सत्कार",
+    "आनी",
+    "सनमान",
+    "केलो"
+   ],
+   "sent_id": "gold00152",
+   "source": "dev.txt:139530",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "रस्त्याचें जाळें विणून अस्नोडें उसप पीर्ण ह्या गांवांक मोपा विमानतळा कडेन जोडून ह्या वाठारांतल्यो शाक भाजयांचें उत्पादन थेट विमानतळार पावोवन उदरगतीक व्हड चालना दितले अशें मुख्यमंत्र्यान सांगलें",
+   "tokens": [
+    "रस्त्याचें",
+    "जाळें",
+    "विणून",
+    "अस्नोडें",
+    "उसप",
+    "पीर्ण",
+    "ह्या",
+    "गांवांक",
+    "मोपा",
+    "विमानतळा",
+    "कडेन",
+    "जोडून",
+    "ह्या",
+    "वाठारांतल्यो",
+    "शाक",
+    "भाजयांचें",
+    "उत्पादन",
+    "थेट",
+    "विमानतळार",
+    "पावोवन",
+    "उदरगतीक",
+    "व्हड",
+    "चालना",
+    "दितले",
+    "अशें",
+    "मुख्यमंत्र्यान",
+    "सांगलें"
+   ],
+   "sent_id": "gold00153",
+   "source": "dev.txt:125748",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बरोवप्यांचो आंकडो वाडलो उजवाडा येवपी पुस्तकांचो आंकडो वाडलो",
+   "tokens": [
+    "बरोवप्यांचो",
+    "आंकडो",
+    "वाडलो",
+    "उजवाडा",
+    "येवपी",
+    "पुस्तकांचो",
+    "आंकडो",
+    "वाडलो"
+   ],
+   "sent_id": "gold00154",
+   "source": "dev.txt:97250",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "एस एस सी पास जावन ताण शिवणीवो कोर्स केल्लो आनी मशीन घेकन तें शिवपाचो धंदो करतालें",
+   "tokens": [
+    "एस",
+    "एस",
+    "सी",
+    "पास",
+    "जावन",
+    "ताण",
+    "शिवणीवो",
+    "कोर्स",
+    "केल्लो",
+    "आनी",
+    "मशीन",
+    "घेकन",
+    "तें",
+    "शिवपाचो",
+    "धंदो",
+    "करतालें"
+   ],
+   "sent_id": "gold00155",
+   "source": "dev.txt:2849",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ही लवचीक पद्दत इंटरनॅशनल बॅकलॉरिएट आनी अमेरिकेन पद्दती सारकी आसा जाका",
+   "tokens": [
+    "ही",
+    "लवचीक",
+    "पद्दत",
+    "इंटरनॅशनल",
+    "बॅकलॉरिएट",
+    "आनी",
+    "अमेरिकेन",
+    "पद्दती",
+    "सारकी",
+    "आसा",
+    "जाका"
+   ],
+   "sent_id": "gold00156",
+   "source": "dev.txt:91585",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बाजारांत भेंडे घोसाळी गाजर चिटकी दरेकी 80 रुपया कील मेळटाली",
+   "tokens": [
+    "बाजारांत",
+    "भेंडे",
+    "घोसाळी",
+    "गाजर",
+    "चिटकी",
+    "दरेकी",
+    "80",
+    "रुपया",
+    "कील",
+    "मेळटाली"
+   ],
+   "sent_id": "gold00157",
+   "source": "dev.txt:48387",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हरशी आवय बापायगेर जाल्लें एकलेंच चली",
+   "tokens": [
+    "हरशी",
+    "आवय",
+    "बापायगेर",
+    "जाल्लें",
+    "एकलेंच",
+    "चली"
+   ],
+   "sent_id": "gold00158",
+   "source": "dev.txt:224",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हार्वर्ड विद्यापिठाच्या एका अभ्यासांत नाल्लाच्या तेलाक शुद्ध वीख अशें म्हणलां",
+   "tokens": [
+    "हार्वर्ड",
+    "विद्यापिठाच्या",
+    "एका",
+    "अभ्यासांत",
+    "नाल्लाच्या",
+    "तेलाक",
+    "शुद्ध",
+    "वीख",
+    "अशें",
+    "म्हणलां"
+   ],
+   "sent_id": "gold00159",
+   "source": "dev.txt:121690",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "४ मार्च २००३ गोवा कोंकणी अकादेमी नेम ६५ स्वर अशे बरोवचे",
+   "tokens": [
+    "४",
+    "मार्च",
+    "२००३",
+    "गोवा",
+    "कोंकणी",
+    "अकादेमी",
+    "नेम",
+    "६५",
+    "स्वर",
+    "अशे",
+    "बरोवचे"
+   ],
+   "sent_id": "gold00160",
+   "source": "dev.txt:97295",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00160_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 0,
+       "end": 12,
+       "text": "४ मार्च २००३",
+       "labels": [
+        "DATE"
+       ]
+      }
+     },
+     {
+      "id": "gold00160_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 18,
+       "end": 24,
+       "text": "कोंकणी",
+       "labels": [
+        "MISC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "शणें गोंयबाबांचे बरपावळींतल्यान स्फूर्त घेवन जी पिळगी बरोवंक लागली तिणें ते बरपावळींतले नेम पाळळे",
+   "tokens": [
+    "शणें",
+    "गोंयबाबांचे",
+    "बरपावळींतल्यान",
+    "स्फूर्त",
+    "घेवन",
+    "जी",
+    "पिळगी",
+    "बरोवंक",
+    "लागली",
+    "तिणें",
+    "ते",
+    "बरपावळींतले",
+    "नेम",
+    "पाळळे"
+   ],
+   "sent_id": "gold00161",
+   "source": "dev.txt:97229",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "म्हजे लग्न जालां म्हाका म्हज्या घोवा बरोबर सुखान संवसार करूं दी",
+   "tokens": [
+    "म्हजे",
+    "लग्न",
+    "जालां",
+    "म्हाका",
+    "म्हज्या",
+    "घोवा",
+    "बरोबर",
+    "सुखान",
+    "संवसार",
+    "करूं",
+    "दी"
+   ],
+   "sent_id": "gold00162",
+   "source": "dev.txt:2162",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "विसाव्या शेंकड्यांत हारपून गन ह्या पिस्तुलाचो सोद लागिल्ल्यान ताच्या आदारान व्हडा प्रमाणांत देवमाशांची शिकार जावपाक लागली",
+   "tokens": [
+    "विसाव्या",
+    "शेंकड्यांत",
+    "हारपून",
+    "गन",
+    "ह्या",
+    "पिस्तुलाचो",
+    "सोद",
+    "लागिल्ल्यान",
+    "ताच्या",
+    "आदारान",
+    "व्हडा",
+    "प्रमाणांत",
+    "देवमाशांची",
+    "शिकार",
+    "जावपाक",
+    "लागली"
+   ],
+   "sent_id": "gold00163",
+   "source": "dev.txt:99917",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "तातूंत सध्या ताका कुडीची हालचाल करपाक लेगीत कठीण जाता ताका सासणाचो स्मृतीभ्रंश जावपाचोय भंय आसा",
+   "tokens": [
+    "तातूंत",
+    "सध्या",
+    "ताका",
+    "कुडीची",
+    "हालचाल",
+    "करपाक",
+    "लेगीत",
+    "कठीण",
+    "जाता",
+    "ताका",
+    "सासणाचो",
+    "स्मृतीभ्रंश",
+    "जावपाचोय",
+    "भंय",
+    "आसा"
+   ],
+   "sent_id": "gold00164",
+   "source": "dev.txt:68051",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "देखूनच जाती धर्माच्या नांवावेल्या वोट बँकांचें राजकारण आतां चलचें ना हें राजकारण्यांनीय मतींत घेवंक जाय आनी आमी पत्रकारांनीय",
+   "tokens": [
+    "देखूनच",
+    "जाती",
+    "धर्माच्या",
+    "नांवावेल्या",
+    "वोट",
+    "बँकांचें",
+    "राजकारण",
+    "आतां",
+    "चलचें",
+    "ना",
+    "हें",
+    "राजकारण्यांनीय",
+    "मतींत",
+    "घेवंक",
+    "जाय",
+    "आनी",
+    "आमी",
+    "पत्रकारांनीय"
+   ],
+   "sent_id": "gold00165",
+   "source": "dev.txt:131169",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "आपणाकय अशीच मावशी आसूक जाय आशिल्ली अशें म्हणूकय दोगतीगजाणां फाटी रावली नात",
+   "tokens": [
+    "आपणाकय",
+    "अशीच",
+    "मावशी",
+    "आसूक",
+    "जाय",
+    "आशिल्ली",
+    "अशें",
+    "म्हणूकय",
+    "दोगतीगजाणां",
+    "फाटी",
+    "रावली",
+    "नात"
+   ],
+   "sent_id": "gold00166",
+   "source": "dev.txt:1541",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "नेम ५ इ कारान सोंपतात त्या उतरांनी निमाणें इ कार दीर्घ लांब बरोवचो",
+   "tokens": [
+    "नेम",
+    "५",
+    "इ",
+    "कारान",
+    "सोंपतात",
+    "त्या",
+    "उतरांनी",
+    "निमाणें",
+    "इ",
+    "कार",
+    "दीर्घ",
+    "लांब",
+    "बरोवचो"
+   ],
+   "sent_id": "gold00167",
+   "source": "dev.txt:97321",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "दक्षीण गोय गोरवा चिकीत्सा हॉस्पिटलाच्यो उपसंचालक डॉ अतानाजीया फर्नांडिस आनी पोरणे गोंय एला फार्मचे उपसंचालक डॉ चार्लेट फर्नांडीस हे कृती पंगडाचे हेर वांगडी आसा",
+   "tokens": [
+    "दक्षीण",
+    "गोय",
+    "गोरवा",
+    "चिकीत्सा",
+    "हॉस्पिटलाच्यो",
+    "उपसंचालक",
+    "डॉ",
+    "अतानाजीया",
+    "फर्नांडिस",
+    "आनी",
+    "पोरणे",
+    "गोंय",
+    "एला",
+    "फार्मचे",
+    "उपसंचालक",
+    "डॉ",
+    "चार्लेट",
+    "फर्नांडीस",
+    "हे",
+    "कृती",
+    "पंगडाचे",
+    "हेर",
+    "वांगडी",
+    "आसा"
+   ],
+   "sent_id": "gold00168",
+   "source": "dev.txt:36042",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00168_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 52,
+       "end": 71,
+       "text": "अतानाजीया फर्नांडिस",
+       "labels": [
+        "PER"
+       ]
+      }
+     },
+     {
+      "id": "gold00168_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 82,
+       "end": 86,
+       "text": "गोंय",
+       "labels": [
+        "LOC"
+       ]
+      }
+     },
+     {
+      "id": "gold00168_2",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 111,
+       "end": 128,
+       "text": "चार्लेट फर्नांडीस",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "तांणी संबंदीत अधिकाऱ्यांक सत्य म्हायतीसयत सकारात्मकता निर्माण करपाखातीर योग्य नियोजनाचेर भर दिवपाक सांगले",
+   "tokens": [
+    "तांणी",
+    "संबंदीत",
+    "अधिकाऱ्यांक",
+    "सत्य",
+    "म्हायतीसयत",
+    "सकारात्मकता",
+    "निर्माण",
+    "करपाखातीर",
+    "योग्य",
+    "नियोजनाचेर",
+    "भर",
+    "दिवपाक",
+    "सांगले"
+   ],
+   "sent_id": "gold00169",
+   "source": "dev.txt:107822",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "केंद्रीय गृहमंत्री अमित शहा हांणी कार्याबळींत स्पश्ट केले",
+   "tokens": [
+    "केंद्रीय",
+    "गृहमंत्री",
+    "अमित",
+    "शहा",
+    "हांणी",
+    "कार्याबळींत",
+    "स्पश्ट",
+    "केले"
+   ],
+   "sent_id": "gold00170",
+   "source": "dev.txt:43589",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00170_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 19,
+       "end": 27,
+       "text": "अमित शहा",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "तातूत साहित्यीक लोक आसतात विचारवंत आसतात सोयरेधायरे आसतात आनी बरें मागपी आसतात",
+   "tokens": [
+    "तातूत",
+    "साहित्यीक",
+    "लोक",
+    "आसतात",
+    "विचारवंत",
+    "आसतात",
+    "सोयरेधायरे",
+    "आसतात",
+    "आनी",
+    "बरें",
+    "मागपी",
+    "आसतात"
+   ],
+   "sent_id": "gold00171",
+   "source": "dev.txt:95",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हे चर्चेतल्यान जे नेम थारायले ते अकादेमीच्या वावुरपी मंडळामुखार दवरले",
+   "tokens": [
+    "हे",
+    "चर्चेतल्यान",
+    "जे",
+    "नेम",
+    "थारायले",
+    "ते",
+    "अकादेमीच्या",
+    "वावुरपी",
+    "मंडळामुखार",
+    "दवरले"
+   ],
+   "sent_id": "gold00172",
+   "source": "dev.txt:97260",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "विद्रूप आशिल्लें जाल्यार म्हाका कोण पळोवंचो नाशिल्लो",
+   "tokens": [
+    "विद्रूप",
+    "आशिल्लें",
+    "जाल्यार",
+    "म्हाका",
+    "कोण",
+    "पळोवंचो",
+    "नाशिल्लो"
+   ],
+   "sent_id": "gold00173",
+   "source": "dev.txt:723",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "देखून हीं रूपां बरयतना शा अक्षरच उपकारावचें",
+   "tokens": [
+    "देखून",
+    "हीं",
+    "रूपां",
+    "बरयतना",
+    "शा",
+    "अक्षरच",
+    "उपकारावचें"
+   ],
+   "sent_id": "gold00174",
+   "source": "dev.txt:97454",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "पणजी आमी जितले आधुनीक जातात तितले आमी संस्कृताये पासून पयस वतात",
+   "tokens": [
+    "पणजी",
+    "आमी",
+    "जितले",
+    "आधुनीक",
+    "जातात",
+    "तितले",
+    "आमी",
+    "संस्कृताये",
+    "पासून",
+    "पयस",
+    "वतात"
+   ],
+   "sent_id": "gold00175",
+   "source": "dev.txt:57641",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00175_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 0,
+       "end": 4,
+       "text": "पणजी",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "मध्यांतरा मेरेन भारत 4 0 असो मुखार आशिल्लो",
+   "tokens": [
+    "मध्यांतरा",
+    "मेरेन",
+    "भारत",
+    "4",
+    "0",
+    "असो",
+    "मुखार",
+    "आशिल्लो"
+   ],
+   "sent_id": "gold00176",
+   "source": "dev.txt:125903",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00176_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 16,
+       "end": 20,
+       "text": "भारत",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "वयर दिल्ल्या रुपांनीय तो तसोच म्हणून नाकया अनुनासीकतायेची कुरू व चेर दिवची",
+   "tokens": [
+    "वयर",
+    "दिल्ल्या",
+    "रुपांनीय",
+    "तो",
+    "तसोच",
+    "म्हणून",
+    "नाकया",
+    "अनुनासीकतायेची",
+    "कुरू",
+    "व",
+    "चेर",
+    "दिवची"
+   ],
+   "sent_id": "gold00177",
+   "source": "dev.txt:97417",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "लक्ष्मीची पूजा कशी करपाची हे जयंतिक खबर आसलें",
+   "tokens": [
+    "लक्ष्मीची",
+    "पूजा",
+    "कशी",
+    "करपाची",
+    "हे",
+    "जयंतिक",
+    "खबर",
+    "आसलें"
+   ],
+   "sent_id": "gold00178",
+   "source": "dev.txt:2601",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ओलो आनी सुको कोयर वेगळो दवरपी खूब थोडे लोक",
+   "tokens": [
+    "ओलो",
+    "आनी",
+    "सुको",
+    "कोयर",
+    "वेगळो",
+    "दवरपी",
+    "खूब",
+    "थोडे",
+    "लोक"
+   ],
+   "sent_id": "gold00179",
+   "source": "dev.txt:81905",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "मजगतीं इंग्लंडाचे दोन यत्न फसल्या उपरांत 35 व्या मिनटाक ज्यूड बेलिंगहॅमान हेडर वरवीं इंग्लंडाचो पयलो गोल केलो",
+   "tokens": [
+    "मजगतीं",
+    "इंग्लंडाचे",
+    "दोन",
+    "यत्न",
+    "फसल्या",
+    "उपरांत",
+    "35",
+    "व्या",
+    "मिनटाक",
+    "ज्यूड",
+    "बेलिंगहॅमान",
+    "हेडर",
+    "वरवीं",
+    "इंग्लंडाचो",
+    "पयलो",
+    "गोल",
+    "केलो"
+   ],
+   "sent_id": "gold00180",
+   "source": "dev.txt:130465",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00180_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 7,
+       "end": 17,
+       "text": "इंग्लंडाचे",
+       "labels": [
+        "LOC"
+       ]
+      }
+     },
+     {
+      "id": "gold00180_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 85,
+       "end": 95,
+       "text": "इंग्लंडाचो",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "गांवांत पाविल्ले कडेन तांची नदर सात आठ",
+   "tokens": [
+    "गांवांत",
+    "पाविल्ले",
+    "कडेन",
+    "तांची",
+    "नदर",
+    "सात",
+    "आठ"
+   ],
+   "sent_id": "gold00181",
+   "source": "dev.txt:86998",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "हे खातीर म्हजे तुमचे वांगडा ताचे मुखार तांचे सयत",
+   "tokens": [
+    "हे",
+    "खातीर",
+    "म्हजे",
+    "तुमचे",
+    "वांगडा",
+    "ताचे",
+    "मुखार",
+    "तांचे",
+    "सयत"
+   ],
+   "sent_id": "gold00182",
+   "source": "dev.txt:97421",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "म्हज्या आंगांतलो खंयचो भाग तुका पळोवपाक जाय",
+   "tokens": [
+    "म्हज्या",
+    "आंगांतलो",
+    "खंयचो",
+    "भाग",
+    "तुका",
+    "पळोवपाक",
+    "जाय"
+   ],
+   "sent_id": "gold00183",
+   "source": "dev.txt:635",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "मातये सावन तयार केल्ली गणपतीची मूर्ती वा ताचे वांगडा नाल्ल पत्री इ हांच्या रूपांत वेगवेगळ्या तरेन महादेव आनी पार्वतीची केल्ली पूजा आसूं सैमाच्या खंयच्या ना खंयच्या घटकाचे प्रतिकात्मक रूपांत अस्तित्व ह्या वेळार आमकां दिसून येता",
+   "tokens": [
+    "मातये",
+    "सावन",
+    "तयार",
+    "केल्ली",
+    "गणपतीची",
+    "मूर्ती",
+    "वा",
+    "ताचे",
+    "वांगडा",
+    "नाल्ल",
+    "पत्री",
+    "इ",
+    "हांच्या",
+    "रूपांत",
+    "वेगवेगळ्या",
+    "तरेन",
+    "महादेव",
+    "आनी",
+    "पार्वतीची",
+    "केल्ली",
+    "पूजा",
+    "आसूं",
+    "सैमाच्या",
+    "खंयच्या",
+    "ना",
+    "खंयच्या",
+    "घटकाचे",
+    "प्रतिकात्मक",
+    "रूपांत",
+    "अस्तित्व",
+    "ह्या",
+    "वेळार",
+    "आमकां",
+    "दिसून",
+    "येता"
+   ],
+   "sent_id": "gold00184",
+   "source": "dev.txt:128085",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00184_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 59,
+       "end": 66,
+       "text": "पत्री इ",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "वरिश्ठ पत्रकारांनी सरकाराच्या फाटल्यान लागून करून घेतिल्ली गोंय पत्रकार कल्याण निधी येवजण देशाक आदर्श जावंक शकता",
+   "tokens": [
+    "वरिश्ठ",
+    "पत्रकारांनी",
+    "सरकाराच्या",
+    "फाटल्यान",
+    "लागून",
+    "करून",
+    "घेतिल्ली",
+    "गोंय",
+    "पत्रकार",
+    "कल्याण",
+    "निधी",
+    "येवजण",
+    "देशाक",
+    "आदर्श",
+    "जावंक",
+    "शकता"
+   ],
+   "sent_id": "gold00185",
+   "source": "dev.txt:88600",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00185_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 59,
+       "end": 63,
+       "text": "गोंय",
+       "labels": [
+        "LOC"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "एकाद्री गजाल घडली जाल्यार ताचो थेट संबंद पर्यटना कडेन जोडचो न्हय",
+   "tokens": [
+    "एकाद्री",
+    "गजाल",
+    "घडली",
+    "जाल्यार",
+    "ताचो",
+    "थेट",
+    "संबंद",
+    "पर्यटना",
+    "कडेन",
+    "जोडचो",
+    "न्हय"
+   ],
+   "sent_id": "gold00186",
+   "source": "dev.txt:127552",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बरयल्यार अतिताय दिसतली पूण बरयलेबगर राव नजो लग्नाआदीं बरयिल्ली कादंबरी आच अठरा वर्सानी उजवाडा हाडपाक म्हजो सांगाती आनी इश्ट पुंडलीक नायक हाचो फुडाकार आनी कश्ट कारण थरल्यात",
+   "tokens": [
+    "बरयल्यार",
+    "अतिताय",
+    "दिसतली",
+    "पूण",
+    "बरयलेबगर",
+    "राव",
+    "नजो",
+    "लग्नाआदीं",
+    "बरयिल्ली",
+    "कादंबरी",
+    "आच",
+    "अठरा",
+    "वर्सानी",
+    "उजवाडा",
+    "हाडपाक",
+    "म्हजो",
+    "सांगाती",
+    "आनी",
+    "इश्ट",
+    "पुंडलीक",
+    "नायक",
+    "हाचो",
+    "फुडाकार",
+    "आनी",
+    "कश्ट",
+    "कारण",
+    "थरल्यात"
+   ],
+   "sent_id": "gold00187",
+   "source": "dev.txt:123",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "किलल चित्र शिस्त खिस्त ज्युस्त चिन्ह दिश्ट हें सोपत्या अक्षरांतलें अकारान्त अ न सोंपपी जोडगीर रेफ दिल्लें आसता तेन्ना ताचे आदलो इ कार वा उ कार दीर्घ लांब बरोवचो",
+   "tokens": [
+    "किलल",
+    "चित्र",
+    "शिस्त",
+    "खिस्त",
+    "ज्युस्त",
+    "चिन्ह",
+    "दिश्ट",
+    "हें",
+    "सोपत्या",
+    "अक्षरांतलें",
+    "अकारान्त",
+    "अ",
+    "न",
+    "सोंपपी",
+    "जोडगीर",
+    "रेफ",
+    "दिल्लें",
+    "आसता",
+    "तेन्ना",
+    "ताचे",
+    "आदलो",
+    "इ",
+    "कार",
+    "वा",
+    "उ",
+    "कार",
+    "दीर्घ",
+    "लांब",
+    "बरोवचो"
+   ],
+   "sent_id": "gold00188",
+   "source": "dev.txt:97333",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "चलयेभुरग्यान देवाक आफडूंक फावना अकदीस देवान्याकडेन गेल्ल्यावेळार बापायन जयंतिक शिटकायलें",
+   "tokens": [
+    "चलयेभुरग्यान",
+    "देवाक",
+    "आफडूंक",
+    "फावना",
+    "अकदीस",
+    "देवान्याकडेन",
+    "गेल्ल्यावेळार",
+    "बापायन",
+    "जयंतिक",
+    "शिटकायलें"
+   ],
+   "sent_id": "gold00189",
+   "source": "dev.txt:2605",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "श्रीशंकरान प्रसन्न जावन तूं कोणा कडल्यानूच मरचो ना पूण एके बायलेच्या हातांतल्यान तुका मरण येतलें असो वर दिलो",
+   "tokens": [
+    "श्रीशंकरान",
+    "प्रसन्न",
+    "जावन",
+    "तूं",
+    "कोणा",
+    "कडल्यानूच",
+    "मरचो",
+    "ना",
+    "पूण",
+    "एके",
+    "बायलेच्या",
+    "हातांतल्यान",
+    "तुका",
+    "मरण",
+    "येतलें",
+    "असो",
+    "वर",
+    "दिलो"
+   ],
+   "sent_id": "gold00190",
+   "source": "dev.txt:116911",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बसका घेवन एनईपीचे कार्यवाहीचो नियाळ मुख्यमंत्री डॉ प्रमोद सावंत हांणी घेतलो",
+   "tokens": [
+    "बसका",
+    "घेवन",
+    "एनईपीचे",
+    "कार्यवाहीचो",
+    "नियाळ",
+    "मुख्यमंत्री",
+    "डॉ",
+    "प्रमोद",
+    "सावंत",
+    "हांणी",
+    "घेतलो"
+   ],
+   "sent_id": "gold00191",
+   "source": "dev.txt:88217",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00191_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 51,
+       "end": 63,
+       "text": "प्रमोद सावंत",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "नेम ३१ म्हयने अशे बरोवचे जानेवारी फेब्रुवारी मार्च एप्रील मे जून जुलय ऑगस्ट सप्टेंबर ऑक्टोबर नोव्हेंबर डिसेंबर शण गोंयबाव",
+   "tokens": [
+    "नेम",
+    "३१",
+    "म्हयने",
+    "अशे",
+    "बरोवचे",
+    "जानेवारी",
+    "फेब्रुवारी",
+    "मार्च",
+    "एप्रील",
+    "मे",
+    "जून",
+    "जुलय",
+    "ऑगस्ट",
+    "सप्टेंबर",
+    "ऑक्टोबर",
+    "नोव्हेंबर",
+    "डिसेंबर",
+    "शण",
+    "गोंयबाव"
+   ],
+   "sent_id": "gold00192",
+   "source": "dev.txt:97472",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "देखीक फुट फुट्टा फुट्टली तुट तुट्टालो तुट्टलें लुट लुट्टा लुट्टालें लुट्टलो ज्या क्रियापदाचो धातू ठ अक्षरान सोंपता त्या क्रियापदाचें अपूर्ण वर्तमानकाळी अपूर्ण भूतकाळी आनी निश्चीत भूतकाळी रूप बरयतना धातूंतलो मूळ ठ ठु असो दाखोवचो आनी उपरांत ठ हैं अक्षर बरोवचें",
+   "tokens": [
+    "देखीक",
+    "फुट",
+    "फुट्टा",
+    "फुट्टली",
+    "तुट",
+    "तुट्टालो",
+    "तुट्टलें",
+    "लुट",
+    "लुट्टा",
+    "लुट्टालें",
+    "लुट्टलो",
+    "ज्या",
+    "क्रियापदाचो",
+    "धातू",
+    "ठ",
+    "अक्षरान",
+    "सोंपता",
+    "त्या",
+    "क्रियापदाचें",
+    "अपूर्ण",
+    "वर्तमानकाळी",
+    "अपूर्ण",
+    "भूतकाळी",
+    "आनी",
+    "निश्चीत",
+    "भूतकाळी",
+    "रूप",
+    "बरयतना",
+    "धातूंतलो",
+    "मूळ",
+    "ठ",
+    "ठु",
+    "असो",
+    "दाखोवचो",
+    "आनी",
+    "उपरांत",
+    "ठ",
+    "हैं",
+    "अक्षर",
+    "बरोवचें"
+   ],
+   "sent_id": "gold00193",
+   "source": "dev.txt:97374",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "तो ना म्हणूनच तर आयलां हांव",
+   "tokens": [
+    "तो",
+    "ना",
+    "म्हणूनच",
+    "तर",
+    "आयलां",
+    "हांव"
+   ],
+   "sent_id": "gold00194",
+   "source": "dev.txt:2151",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "घेतले जे जनतेक मात पसून मानवले नात",
+   "tokens": [
+    "घेतले",
+    "जे",
+    "जनतेक",
+    "मात",
+    "पसून",
+    "मानवले",
+    "नात"
+   ],
+   "sent_id": "gold00195",
+   "source": "dev.txt:70417",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "एकदम अथांग काळख्या जंय लायट पसून पावंकना अशा एका गांवगिऱ्या वाठारांत आमी वचपाचें थारायलां",
+   "tokens": [
+    "एकदम",
+    "अथांग",
+    "काळख्या",
+    "जंय",
+    "लायट",
+    "पसून",
+    "पावंकना",
+    "अशा",
+    "एका",
+    "गांवगिऱ्या",
+    "वाठारांत",
+    "आमी",
+    "वचपाचें",
+    "थारायलां"
+   ],
+   "sent_id": "gold00196",
+   "source": "dev.txt:130895",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "ठाणे महाराष्ट्र हांगच्या दुर्गेश परुळकर हांच्या महाभारतातील अलौलिक चरित्रे खंड १ निष्काम कर्मयोगी भीष्म ग्रंथाचे चारुदत्त पिंगळे केरळीय श्रेत्र परिपालन समितीचे आचार्य पी पी एम नायर यतिमाँ चेतनानंद सरस्वती हाचे हस्सुकीं प्रकाश जालें",
+   "tokens": [
+    "ठाणे",
+    "महाराष्ट्र",
+    "हांगच्या",
+    "दुर्गेश",
+    "परुळकर",
+    "हांच्या",
+    "महाभारतातील",
+    "अलौलिक",
+    "चरित्रे",
+    "खंड",
+    "१",
+    "निष्काम",
+    "कर्मयोगी",
+    "भीष्म",
+    "ग्रंथाचे",
+    "चारुदत्त",
+    "पिंगळे",
+    "केरळीय",
+    "श्रेत्र",
+    "परिपालन",
+    "समितीचे",
+    "आचार्य",
+    "पी",
+    "पी",
+    "एम",
+    "नायर",
+    "यतिमाँ",
+    "चेतनानंद",
+    "सरस्वती",
+    "हाचे",
+    "हस्सुकीं",
+    "प्रकाश",
+    "जालें"
+   ],
+   "sent_id": "gold00197",
+   "source": "dev.txt:115331",
+   "category": "06_web_articles",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00197_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 5,
+       "end": 15,
+       "text": "महाराष्ट्र",
+       "labels": [
+        "LOC"
+       ]
+      }
+     },
+     {
+      "id": "gold00197_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 25,
+       "end": 39,
+       "text": "दुर्गेश परुळकर",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "पूण 2007 उपरांत उटाक राजकी खुंटयाळ्याक बांदली असो आरोप शिरोडकार हांणी केलो",
+   "tokens": [
+    "पूण",
+    "2007",
+    "उपरांत",
+    "उटाक",
+    "राजकी",
+    "खुंटयाळ्याक",
+    "बांदली",
+    "असो",
+    "आरोप",
+    "शिरोडकार",
+    "हांणी",
+    "केलो"
+   ],
+   "sent_id": "gold00198",
+   "source": "dev.txt:21172",
+   "category": "02_news_media",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": [
+     {
+      "id": "gold00198_0",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 4,
+       "end": 8,
+       "text": "2007",
+       "labels": [
+        "DATE"
+       ]
+      }
+     },
+     {
+      "id": "gold00198_1",
+      "from_name": "label",
+      "to_name": "text",
+      "type": "labels",
+      "value": {
+       "start": 50,
+       "end": 63,
+       "text": "आरोप शिरोडकार",
+       "labels": [
+        "PER"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "बायलेन काम केलें तिणें काम केलें",
+   "tokens": [
+    "बायलेन",
+    "काम",
+    "केलें",
+    "तिणें",
+    "काम",
+    "केलें"
+   ],
+   "sent_id": "gold00199",
+   "source": "dev.txt:97429",
+   "category": "04_culture_history",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ },
+ {
+  "data": {
+   "text": "सत्येंद्र आतां अग्रलेख बरोवपाक आरंभ करतले",
+   "tokens": [
+    "सत्येंद्र",
+    "आतां",
+    "अग्रलेख",
+    "बरोवपाक",
+    "आरंभ",
+    "करतले"
+   ],
+   "sent_id": "gold00200",
+   "source": "dev.txt:133",
+   "category": "01_literature",
+   "split": "dev",
+   "preannotation": "gazetteer+rules"
+  },
+  "predictions": [
+   {
+    "model_version": "gazetteer+rules",
+    "result": []
+   }
+  ]
+ }
+]
