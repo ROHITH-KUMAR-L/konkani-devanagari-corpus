@@ -8,6 +8,7 @@ HERE = Path(__file__).resolve().parent
 FONT_CANDIDATES = [
     Path("/usr/share/fonts/google-noto-vf/NotoSansDevanagari[wght].ttf"),
     Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+    Path("/usr/share/fonts/noto/NotoSansDevanagari-Regular.ttf"),
     Path("/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"),
 ]
 
