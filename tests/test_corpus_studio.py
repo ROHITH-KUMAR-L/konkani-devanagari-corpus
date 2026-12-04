@@ -11,6 +11,13 @@ from server import MAX_PAGE_PIXELS, analyze_paragraphs, extract_image, extract_p
 
 
 class CorpusStudioTests(unittest.TestCase):
+    def test_project_tokenizers_file_does_not_hide_hugging_face_package(self):
+        # scripts/phase2/tokenizers.py must not replace the real package that translation needs.
+        loaded = sys.modules.get("tokenizers")
+        if loaded is None:
+            self.skipTest("Hugging Face tokenizers is not installed")
+        self.assertTrue(hasattr(loaded, "Tokenizer"), getattr(loaded, "__file__", ""))
+
     def test_prepare_marks_uncertain_without_auto_including(self):
         result = prepare_text("हांव आयज घरा आसां आनी म्हाका बरें दिसता.\n\nमी आज घरी आहे आणि मला बरे वाटते.")
         self.assertEqual(len(result["paragraphs"]), 2)

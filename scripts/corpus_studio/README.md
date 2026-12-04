@@ -1,48 +1,65 @@
 # Konkani Corpus Studio
 
-A standalone, local-first app for importing Konkani `.txt`, PDF, PNG, JPEG, TIFF, and WEBP files; reviewing cleaning and language flags; splitting sentences; inspecting model resources; and exporting `.txt`/`.tsv`.
+The app for the final presentation. It takes Konkani text from a `.txt` file, a PDF or a scanned page and walks it through the project pipeline:
 
-The original experiment demo under `scripts/demo/` is unchanged. This app reuses its design language and project processing code, but has its own frontend, API, and build.
+1. **Import**: paste text, or upload `.txt`, PDF, PNG, JPEG, TIFF or WEBP. PDF text layers are read directly; scans go through Tesseract (`mar+hin`).
+2. **Review**: corpus cleaning rules, a marker-word language check (Konkani / Marathi / Hindi) and an OCR spelling proofreader with click-to-fix suggestions.
+3. **Sentences**: sentence splitting, named entities (rules, CRF or BiLSTM-CRF pilot), Transformer fluency score, a comparison of the six subword tokenisers, and English translation (IndicTrans2, an outside model).
+4. **Explore**: word frequency, nearest neighbours and a 2D map from FastText, Word2Vec or GloVe, analogies, corpus examples, and text generation with the Transformer or LSTM.
+5. **Export**: `.txt`, `.tsv`, CoNLL and Label Studio `.json`.
 
-## Run locally
+It has an on-screen Konkani keyboard with next-word suggestions. Uploads are processed in memory and never written to disk.
 
-From the repository root:
+The older demo in `scripts/demo/` is separate and unchanged; both share the same look.
+
+## Commands
+
+Run everything from the repository root. The Python environment is the one from the main README (`.venv-phase2`).
 
 ```bash
-npm --prefix scripts/corpus_studio install
+# 1. Install the front end and build it (Node.js 20.19 or newer)
+npm --prefix scripts/corpus_studio ci
 npm --prefix scripts/corpus_studio run build
-./.venv-phase2/bin/python scripts/corpus_studio/server.py --host 127.0.0.1 --port 8060
+
+# 2. Start the app, then open http://127.0.0.1:8060
+./.venv-phase2/bin/python scripts/corpus_studio/server.py --port 8060
+
+# Tests
+npm --prefix scripts/corpus_studio test                    # front end (vitest)
+./.venv-phase2/bin/python -m unittest tests.test_corpus_studio   # server
+
+# Front-end development with live reload (keep the server from step 2 running)
+npm --prefix scripts/corpus_studio run dev                 # http://127.0.0.1:5173, /api goes to port 8060
+
+# Sample inputs for the presentation (already in final-demo/; this recreates them)
+./.venv-phase2/bin/python final-demo/create_samples.py
 ```
 
-Open `http://127.0.0.1:8060`. For frontend development, run the API in one terminal and `npm --prefix scripts/corpus_studio run dev` in another; Vite proxies `/api` to port 8060.
+Stop the server with `Ctrl+C`.
 
-PDF/image OCR uses Tesseract 5 with `mar` and `hin` language data. Text-layer PDFs and `.txt` files work without OCR. Uploads are processed in memory and are not written to disk. Limits: 12 MB per file, 12 PDF pages, and 30 megapixels per image/page; OCR has a timeout.
+## What it needs
 
-## Hosting
+| Feature | Needs |
+|---|---|
+| Text, cleaning, language check, sentences, exports | nothing extra |
+| OCR of scans and image PDFs | Tesseract 5 with `mar` and `hin` data (`sudo dnf install tesseract tesseract-langpack-mar tesseract-langpack-hin` on Fedora) |
+| Frequencies, proofreader, corpus examples | `results/word_frequencies.csv` and the processed corpus |
+| Tokenisers, embeddings, language models, NER models | `data/models/` (from `konkani_models.zip`, see the main README) |
+| English translation | IndicTrans2 packages from `requirements.txt` and a Hugging Face login (`.venv-phase2/bin/hf auth login`) |
 
-Build the container from the repository root:
+Anything missing is shown as unavailable under **Resources** in the side menu; the other steps still work.
+
+Limits: 300,000 characters of text, 12 MB per file, 12 PDF pages, 30 megapixels per image or page.
+
+## Hosting (optional)
+
+The server has **no login**. Do not put it on the public internet. For a shared deployment, run it behind an authenticated HTTPS proxy.
 
 ```bash
 docker build -f scripts/corpus_studio/Dockerfile -t konkani-corpus-studio .
-docker run --rm -p 8080:8080 \
-  -v /secure/path/konkani-assets:/srv/konkani-data:ro \
-  konkani-corpus-studio
+docker run --rm -p 8080:8080 -v /secure/path/konkani-assets:/srv/konkani-data:ro konkani-corpus-studio
 ```
 
-The mounted private asset directory may contain `results/word_frequencies.csv` and `data/models/{ft25.kv,spm_bpe_32000.model,spm_unigram_16000.model}`. Without these files, text preparation and exports still work; word frequency, FastText neighbours, or tokenizer results show as unavailable. Do not copy copyrighted corpus text into the image.
+Mount the private assets (`results/word_frequencies.csv`, `data/models/...`) read-only; never copy the copyrighted corpus into the image.
 
-The server has **no login**. For remote hosting, put it behind an authenticated private reverse proxy, enforce HTTPS, and set upload/request limits there too. Do not expose it directly to the public internet. Keep the mounted corpus/model assets private and read-only.
-
-## Deploy the website on Vercel
-
-Vercel should host the static React frontend only. OCR and corpus/model work belongs on the Docker backend because it needs native Tesseract and private runtime assets.
-
-1. Deploy the Docker backend using the instructions above on a private container host. Give it HTTPS and mount the private asset directory read-only.
-2. In Vercel, import the repository and set **Root Directory** to `scripts/corpus_studio`. The included `vercel.json` builds `dist` as a Vite static site.
-3. Set Vercel environment variable `VITE_API_BASE_URL` to the backend’s HTTPS origin, for example `https://studio-api.example.com` (no trailing slash).
-4. On the backend set `CORPUS_STUDIO_ALLOWED_ORIGINS` to the exact Vercel site origin, for example `https://konkani-studio.vercel.app`. Add the production custom domain too if one is used.
-5. Protect both deployments with an authenticated access proxy or equivalent team access control. The app has no user accounts, and CORS is not authentication; do not expose the API directly to the public internet.
-
-Vercel preview URLs are different origins. Add each preview origin to the backend allowlist before testing that preview, or test through the production deployment. Never commit the private asset directory or put it in the Vercel build context.
-
-The app does not train models, persist uploads, or claim that rule-based language flags are definitive language identification.
+To host only the front end on Vercel, set the project root to `scripts/corpus_studio` (`vercel.json` builds `dist/`), set `VITE_API_BASE_URL` to the backend's HTTPS origin, and set `CORPUS_STUDIO_ALLOWED_ORIGINS` on the backend to the Vercel site origin. CORS is not authentication; keep both behind access control.

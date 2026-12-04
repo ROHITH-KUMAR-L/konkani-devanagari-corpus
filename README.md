@@ -4,7 +4,7 @@ A clean, documented, plain-text corpus of **Konkani written in Devanagari script
 
 > **Requirements:** see [PRD.md](PRD.md) for goals, numbered requirements, acceptance criteria and risks.
 >
-> **Status (1 Dec 2026):** Phase 1 done and scaled up: **15.35M clean tokens**, 21,697 documents (Sangraha, FineWeb-2 and IndicMonoDoc Konkani added to the original 613) (live numbers: [docs/report.md](docs/report.md)). Phase 2 (tokenisers, n-gram LMs, embeddings) done on the final splits. Phase 3 started: neural LMs and an NER setup with a silver set. Live demo: `scripts/demo/` (see [§8](#8-how-to-run)). Stage-by-stage change list: [docs/progress_log.md](docs/progress_log.md). See [Progress and remaining work](#progress-and-remaining-work).
+> **Status (1 Dec 2026):** Phase 1 done and scaled up: **15.35M clean tokens**, 21,697 documents (Sangraha, FineWeb-2 and IndicMonoDoc Konkani added to the original 613) (live numbers: [docs/report.md](docs/report.md)). Phase 2 (tokenisers, n-gram LMs, embeddings) done on the final splits. Phase 3 started: neural LMs and an NER setup with a silver set. Live demo: `scripts/demo/`; final presentation app: `scripts/corpus_studio/` (both in [§8](#8-how-to-run)). Stage-by-stage change list: [docs/progress_log.md](docs/progress_log.md). See [Progress and remaining work](#progress-and-remaining-work).
 
 ---
 
@@ -430,6 +430,13 @@ cd scripts/demo && npm ci && npm run build && cd ../..
 ```
 
 Translation uses AI4Bharat's IndicTrans2 (`ai4bharat/indictrans2-indic-en-dist-200M`), an outside pretrained model: both packages are in `requirements.txt`; accept the model's terms on Hugging Face and run `.venv-phase2/bin/hf auth login`. Without it, every other tab still works.
+
+**Final presentation app (Konkani Corpus Studio).** A second app in `scripts/corpus_studio/` runs a whole document through the pipeline: upload text, a PDF or a scan, clean it, check the language, fix OCR spellings, split sentences, tag entities, explore words and export `.txt`/`.tsv`/CoNLL/Label Studio files. Sample inputs are in `final-demo/`. Full details: [scripts/corpus_studio/README.md](scripts/corpus_studio/README.md).
+
+```bash
+npm --prefix scripts/corpus_studio ci && npm --prefix scripts/corpus_studio run build
+.venv-phase2/bin/python scripts/corpus_studio/server.py --port 8060   # open http://127.0.0.1:8060
+```
 
 ---
 

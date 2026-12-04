@@ -15,6 +15,12 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+# scripts/phase2/tokenizers.py would hide Hugging Face's `tokenizers` package (used for translation),
+# so load the real package before the project folders go on sys.path.
+try:
+    import tokenizers as _hf_tokenizers  # noqa: F401
+except ImportError:
+    pass
 for folder in ("scripts", "scripts/phase2", "scripts/phase3", "scripts/corpus_studio"):
     p = str(ROOT / folder)
     if p not in sys.path:
@@ -421,7 +427,10 @@ class Handler(BaseHTTPRequestHandler):
             return send_json(self, 200, result)
         except ValueError as error:
             return send_json(self, 400, {"error": str(error)})
-        except (ImportError, FileNotFoundError, RuntimeError) as error:
+        except ImportError:
+            log.exception("Optional package missing")
+            return send_json(self, 503, {"error": "this feature needs a package that is not installed on the server"})
+        except (FileNotFoundError, RuntimeError) as error:
             return send_json(self, 503, {"error": str(error)})
         except Exception:
             log.exception("Corpus Studio request failed")

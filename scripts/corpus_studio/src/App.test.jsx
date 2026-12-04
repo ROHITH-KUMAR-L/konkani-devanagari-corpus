@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function openWorkspace() {
-  fireEvent.click(screen.getByRole("tab", { name: "Workspace" }));
+  fireEvent.click(screen.getByRole("button", { name: /Import/ }));
 }
 
 test("prepares, reviews, splits, and exposes sentence exports", async () => {
@@ -110,6 +110,8 @@ test("renders repeated words in aksharas without duplicate key warnings and show
   await screen.findByText("Likely Konkani");
   fireEvent.click(screen.getByRole("button", { name: "Split selected text" }));
   await screen.findByText("Review sentence boundaries");
+  fireEvent.click(screen.getByLabelText("Show aksharas"));
+  expect(screen.getAllByText("आ · नी")).toHaveLength(2);
   expect(errSpy).not.toHaveBeenCalled();
   errSpy.mockRestore();
 });
@@ -118,10 +120,10 @@ test("switches cleanly between Overview, How it works, and Workspace tabs", asyn
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: true, json: async () => ({}) })));
   render(<App />);
   expect(screen.getByText("From raw scans and text to clean Konkani")).toBeTruthy();
-  expect(screen.getByText("15.35M clean tokens")).toBeTruthy();
+  expect(screen.getByText("15.35M words")).toBeTruthy();
   expect(screen.queryByLabelText("Or paste text")).toBeNull();
 
-  fireEvent.click(screen.getByRole("tab", { name: "How it works" }));
+  fireEvent.click(screen.getByRole("button", { name: "How it works" }));
   expect(screen.getByText("What happens to your text")).toBeTruthy();
   expect(screen.queryByText("From raw scans and text to clean Konkani")).toBeNull();
 
@@ -216,4 +218,28 @@ test("supports OCR proofreading, inline NER + fluency badges, analogies, and CoN
 
   fireEvent.click(screen.getByRole("button", { name: "Solve analogy" }));
   expect(await screen.findByRole("button", { name: /धुव/ })).toBeTruthy();
+});
+
+test("hides translation when the server has no translation model and lists resources in the side menu", async () => {
+  vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve({
+    ok: true,
+    json: async () => url === "/api/status"
+      ? { ocr: true, translation: false }
+      : url === "/api/prepare"
+        ? { source: "Pasted text", summary: { paragraphs_ready: 1, junk_lines_removed: 0, short_paragraphs_removed: 0 }, paragraphs: [{ id: 1, text: "हांव घरा वता.", label: "Likely Konkani", tokens: 3, invalid_words: 0, include: true, uncertain: false, markers: { konkani: 1, marathi: 0, hindi: 0 } }] }
+        : { sentence_count: 1, token_count: 3, sentences: [{ sent_id: 1, text: "हांव घरा वता.", tokens: 3, aksharas: [] }] },
+  })));
+  render(<App />);
+  const resources = screen.getByLabelText("Available local resources");
+  await waitFor(() => expect(resources.textContent).toContain("OCR ready"));
+  expect(resources.textContent).toContain("FastText unavailable");
+  openWorkspace();
+  expect(screen.getByRole("button", { name: /Sentences/ }).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Or paste text"), { target: { value: "हांव घरा वता." } });
+  fireEvent.click(screen.getByRole("button", { name: "Prepare text" }));
+  await screen.findByText("Likely Konkani");
+  fireEvent.click(screen.getByRole("button", { name: "Split selected text" }));
+  await screen.findByText("Review sentence boundaries");
+  expect(screen.getByRole("button", { name: /Sentences/ }).disabled).toBe(false);
+  expect(screen.queryByRole("button", { name: "Translate to English" })).toBeNull();
 });

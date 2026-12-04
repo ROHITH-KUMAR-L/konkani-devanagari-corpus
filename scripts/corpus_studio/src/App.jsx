@@ -102,6 +102,18 @@ const TABS = [
   { id: "workspace", label: "Workspace" },
 ];
 
+// Workspace steps shown in the side menu; each one scrolls to its section.
+const STEPS = [
+  { id: "step-import", label: "Import" },
+  { id: "step-review", label: "Review" },
+  { id: "step-sentences", label: "Sentences" },
+  { id: "step-explore", label: "Explore" },
+  { id: "step-export", label: "Export" },
+];
+
+// Input boxes the on-screen keyboard can type into that hold a single word.
+const SINGLE_WORD_FIELDS = ["word", "a", "b", "c"];
+
 const EMBED_LABELS = {
   ft25: "FastText (2–5 chars)",
   ft: "FastText (3–6 chars)",
@@ -117,8 +129,8 @@ function initialTab() {
 
 function SemanticMap({ points, onSelect }) {
   if (!points || points.length < 2) return null;
-  const W = 420;
-  const H = 260;
+  const W = 520;
+  const H = 330;
   const PAD = 38;
   const scaleX = x => PAD + ((x + 1) / 2) * (W - 2 * PAD);
   const scaleY = y => PAD + ((1 - y) / 2) * (H - 2 * PAD);
@@ -180,18 +192,20 @@ export default function App() {
   const [error, setError] = useState("");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [keyboardSuggestions, setKeyboardSuggestions] = useState([]);
+  const [showAksharas, setShowAksharas] = useState(false);
+  const [scrollTarget, setScrollTarget] = useState("");
   const fileInputRef = useRef(null);
   const activeInput = useRef(null);
 
-  function goTab(nextTab) {
+  function goTab(nextTab, target = "") {
     setTab(nextTab);
     if (nextTab !== "workspace") setKeyboardOpen(false);
-    if (typeof window !== "undefined") {
-      try {
-        window.history.replaceState(null, "", `#${nextTab}`);
-      } catch {}
-      window.scrollTo?.(0, 0);
+    if (target) {
+      setScrollTarget(target);
+    } else if (typeof window !== "undefined") {
+      try { window.scrollTo(0, 0); } catch {}
     }
+    try { window.history.replaceState(null, "", `#${nextTab}`); } catch {}
   }
 
   function loadSampleAndOpenWorkspace(openWorkspace = false) {
@@ -205,10 +219,22 @@ export default function App() {
     setTranslations(null);
     setTokCompare(null);
     setWordResult(null);
+    setAnalogyResult(null);
+    setGenResult(null);
     setError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (openWorkspace) goTab("workspace");
   }
+
+  // Scroll to a workspace section once it has rendered.
+  useEffect(() => {
+    if (!scrollTarget) return;
+    const el = document.getElementById(scrollTarget);
+    if (el) {
+      el.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      setScrollTarget("");
+    }
+  }, [scrollTarget, tab, prepared, analysis]);
 
   useEffect(() => {
     fetch(apiUrl("/api/status")).then(r => r.json()).then(setCapabilities).catch(() => setCapabilities({}));
@@ -233,7 +259,7 @@ export default function App() {
         .catch(() => setKeyboardSuggestions([]));
     }, 250);
     return () => clearTimeout(timer);
-  }, [text, word, genPrompt, tab, keyboardOpen]);
+  }, [text, word, genPrompt, analogy, tab, keyboardOpen]);
 
   function insertKey(insertion, backspace = false, replaceWord = false) {
     const input = activeInput.current;
@@ -246,10 +272,12 @@ export default function App() {
       const partial = input.value.slice(0, start).match(/\S+$/);
       if (partial) from = start - partial[0].length;
     }
-    const inserted = insertion + (replaceWord && key !== "word" ? " " : "");
+    const inserted = insertion + (replaceWord && !SINGLE_WORD_FIELDS.includes(key) ? " " : "");
     const next = input.value.slice(0, from) + inserted + input.value.slice(end);
     if (key === "word") {
       setWord(next);
+    } else if (["a", "b", "c"].includes(key)) {
+      setAnalogy(v => ({ ...v, [key]: next }));
     } else if (key === "genPrompt") {
       setGenPrompt(next);
     } else {
@@ -327,6 +355,7 @@ export default function App() {
       const result = await post("/api/prepare", body);
       setPrepared(result);
       setSelected(result.paragraphs.filter(p => p.include).map(p => p.id));
+      setScrollTarget("step-review");
     } catch (e) {
       setError(e.message);
     } finally {
@@ -392,6 +421,7 @@ export default function App() {
       setNerMethod("rules");
       setNerNote("Gazetteer + Konkani rules.");
       if (res.sentences?.[0]?.text) setGenPrompt(res.sentences[0].text.split(/\s+/).slice(0, 4).join(" "));
+      setScrollTarget("step-sentences");
     } catch (e) {
       setError(e.message);
     } finally {
@@ -437,11 +467,12 @@ export default function App() {
     }
   }
 
-  async function compareSentenceTokenizers(sentenceText) {
+  async function compareSentenceTokenizers(sentence) {
     setBusy("tokenize");
     setError("");
     try {
-      setTokCompare(await post("/api/tokenize_sentence", { text: sentenceText }));
+      const res = await post("/api/tokenize_sentence", { text: sentence.text });
+      setTokCompare({ ...res, sent_id: sentence.sent_id });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -453,6 +484,7 @@ export default function App() {
     if (!targetWord?.trim()) return;
     setWord(targetWord);
     setBusy("lookup");
+    setScrollTarget("step-explore");
     setError("");
     try {
       setWordResult(await post("/api/lookup", { word: targetWord.trim(), model: modelName }));
@@ -558,389 +590,417 @@ export default function App() {
     saveFile("konkani_labelstudio.json", JSON.stringify(tasks, null, 2) + "\n", "application/json;charset=utf-8");
   }
 
+
+  const reached = { "step-import": true, "step-review": !!prepared, "step-sentences": !!analysis, "step-explore": !!analysis, "step-export": !!analysis };
+  const capabilityClass = key => capabilities === null ? "checking" : capabilities[key] ? "available" : "unavailable";
+
   return <div className="studio-app">
-    <header className="studio-header">
-      <button type="button" className="studio-brand" onClick={() => goTab("overview")} aria-label="Konkani Corpus Studio home">
-        <span className="studio-mark" lang="kok">कों</span>
+    <header className="masthead">
+      <button type="button" className="brand" onClick={() => goTab("overview")} aria-label="Konkani Corpus Studio home">
+        <span className="monogram" lang="kok">कों</span>
         <span><strong>Konkani Corpus Studio</strong><small>Prepare text · inspect language · export data</small></span>
       </button>
-      <nav className="studio-nav" role="tablist" aria-label="Studio sections">
-        {TABS.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={tab === item.id ? "active" : ""}
-            onClick={() => goTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <span className="privacy-note"><span className="privacy-dot" /> Files are processed in memory, not saved</span>
+      <span className="local-note">Runs locally <span aria-hidden="true">·</span> files are processed in memory, not saved</span>
     </header>
 
-    <main id="top" className="studio-main">
-      {tab === "overview" && <section id="overview" className="landing-hero" aria-labelledby="landing-title">
-        <div className="studio-title-row">
-          <div>
-            <p className="eyebrow">Konkani in Devanagari · Local-first text studio</p>
-            <h1 id="landing-title">From raw scans and text to clean Konkani</h1>
-            <p className="studio-lead">Konkani shares the Devanagari script with Marathi and Hindi, while printed books and newspapers often carry OCR noise, boilerplate, and broken lines. Konkani Corpus Studio brings our research cleaning pipeline, OCR proofreader, marker-word language filter, sentence splitter, NER pre-annotator, and corpus-trained language models together in one guided workspace.</p>
-          </div>
-          <span className="local-badge">Local-first tool</span>
+    <div className="layout">
+      <nav className="site-nav" aria-label="Studio sections">
+        <div className="nav-group">
+          <p>Studio</p>
+          {TABS.filter(t => t.id !== "workspace").map(t => <button type="button" key={t.id} className={tab === t.id ? "selected" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => goTab(t.id)}>{t.label}</button>)}
         </div>
-
-        <div className="studio-figures" aria-label="Corpus and model capabilities">
-          <div><strong>15.35M clean tokens</strong><span>reference corpus &amp; frequency list</span></div>
-          <div><strong>PDF · Image · Text</strong><span>text-layer extraction &amp; Tesseract mar+hin OCR</span></div>
-          <div><strong>Transformer PPL 806</strong><span>fluency check &amp; neural sentence generation</span></div>
-          <div><strong>BPE · FastText · NER</strong><span>tokenisers, 2D semantic map &amp; entity export</span></div>
+        <div className="nav-group">
+          <p>Workspace</p>
+          {STEPS.map((step, i) => <button
+            type="button"
+            key={step.id}
+            className={`step-link ${tab === "workspace" && reached[step.id] ? "reached" : ""}`}
+            disabled={!reached[step.id]}
+            onClick={() => goTab("workspace", step.id)}
+          >
+            <span className="step-no">{String(i + 1).padStart(2, "0")}</span> {step.label}
+          </button>)}
         </div>
-
-        <div className="landing-actions">
-          <button type="button" className="primary-button" onClick={() => goTab("workspace")}>Open Workspace</button>
-          <button type="button" className="secondary-button" onClick={() => loadSampleAndOpenWorkspace(true)}>Load sample &amp; try it</button>
-          <button type="button" className="text-action" onClick={() => goTab("how-it-works")}>See how it works →</button>
+        <div className="nav-group nav-status">
+          <p>Resources</p>
+          <ul className="capabilities" aria-label="Available local resources">
+            {CHECKS.map(([key, label]) => <li className={capabilityClass(key)} key={key}><i aria-hidden="true" />{label}<span className="visually-hidden">{capabilityClass(key) === "available" ? " ready" : capabilityClass(key) === "checking" ? " checking" : " unavailable"}</span></li>)}
+          </ul>
         </div>
-      </section>}
-
-      {tab === "how-it-works" && <section id="how-it-works" className="landing-story" aria-labelledby="story-title">
-        <div className="section-heading">
-          <div><p className="section-index">About the studio</p><h2 id="story-title">What happens to your text</h2></div>
-          <span className="local-badge">4-stage pipeline</span>
-        </div>
-        <p className="section-intro">Every document stays in memory during your session. Each stage exposes what changed and why, so you verify the text before exporting.</p>
-        <div className="story-grid">
-          <article>
-            <p className="story-step">01 / Extract &amp; OCR</p>
-            <h3>Read text, PDFs, and scanned pages</h3>
-            <p>Upload <code>.txt</code>, digital PDFs, or scanned pages and photos (<code>PNG</code>, <code>JPEG</code>, <code>TIFF</code>, <code>WEBP</code>). Valid Devanagari text layers are extracted directly; image pages run through Tesseract <code>mar+hin</code> OCR.</p>
-          </article>
-          <article>
-            <p className="story-step">02 / Clean &amp; Proofread</p>
-            <h3>Fix OCR errors &amp; check Konkani markers</h3>
-            <p>Normalises Unicode to NFC, strips boilerplate and non-Devanagari noise, flags Marathi/Hindi paragraphs, and runs click-to-fix OCR spell repair (anusvara, virama, vowel swaps) backed by FastText &amp; corpus counts.</p>
-          </article>
-          <article>
-            <p className="story-step">03 / Segment, NER &amp; Fluency</p>
-            <h3>Split sentences, tag names &amp; score fluency</h3>
-            <p>Splits text while protecting initials, decimals, and Goan datelines; highlights <code>PER/LOC/ORG/MISC/DATE</code> entities (Rules, CRF, BiLSTM-CRF); flags high-perplexity OCR lines via the Transformer LM; and optionally translates to English.</p>
-          </article>
-          <article>
-            <p className="story-step">04 / Explore &amp; Export</p>
-            <h3>Inspect semantic maps, corpus hits &amp; export</h3>
-            <p>Explore word frequency, BPE/Unigram tokenisers, 2D FastText/Word2Vec/GloVe maps, analogies, real corpus examples, and neural text generation—then export <code>.txt</code>, <code>.tsv</code>, <code>.conll</code>, or Label Studio <code>.json</code>.</p>
-          </article>
-        </div>
-        <div className="landing-actions">
-          <button type="button" className="primary-button" onClick={() => goTab("workspace")}>Open Workspace</button>
-          <button type="button" className="secondary-button" onClick={() => loadSampleAndOpenWorkspace(true)}>Load sample &amp; try it</button>
-        </div>
-      </section>}
-
-      {tab === "workspace" && <>
-      <nav id="workspace" className="workflow" aria-label="Preparation workflow">
-        {["Import", "Review", "Sentences", "Export"].map((step, i) => <div className={`workflow-step ${i === 0 || (i === 1 && prepared) || (i === 2 && analysis) || (i === 3 && analysis) ? "active" : ""}`} key={step}>
-          <span>{String(i + 1).padStart(2, "0")}</span>{step}
-        </div>)}
       </nav>
 
-      <section className="studio-section source-section" aria-labelledby="source-title">
-        <div className="section-heading">
-          <div><p className="section-index">01 / Import</p><h2 id="source-title">Bring in a text source</h2></div>
-          <button type="button" className="text-action" onClick={() => loadSampleAndOpenWorkspace(false)}>Load sample</button>
-        </div>
-        <div className="source-grid">
-          <label className="upload-zone">
-            <span className="upload-glyph" aria-hidden="true">↑</span>
-            <strong>Choose .txt, PDF, or image</strong>
-            <span>PDF text layers are extracted; scanned pages and images use Tesseract mar+hin OCR.</span>
-            <input ref={fileInputRef} type="file" accept=".txt,.pdf,.png,.jpg,.jpeg,.tif,.tiff,.webp,text/plain,application/pdf,image/png,image/jpeg,image/tiff,image/webp" onChange={handleFile} />
-          </label>
-          <label className="studio-field">
-            <span>{filename === "Pasted text" ? "Or paste text" : pdfBase64 || imageBase64 ? `Selected file: ${filename} (ready to prepare)` : `Text from ${filename}`}</span>
-            <textarea
-              className="studio-textarea deva"
-              value={text}
-              onFocus={e => { activeInput.current = e.target; }}
-              ref={el => {
-                if (el) {
-                  el.dataset.field = "text";
-                  if (!activeInput.current || !document.contains(activeInput.current)) activeInput.current = el;
-                }
-              }}
-              onChange={e => { setText(e.target.value); setPdfBase64(""); setImageBase64(""); setFilename("Pasted text"); setError(""); if (fileInputRef.current) fileInputRef.current.value = ""; }}
-              placeholder="पेस्ट करा वा फायल निवडात…"
-              spellCheck="false"
-            />
-          </label>
-        </div>
-        <div className="section-actions">
-          <span className="limit-note">Text limit 300,000 characters · PDFs up to 12 pages / 12 MB · images up to 12 MB</span>
-          <button className="primary-button" type="button" onClick={prepare} disabled={busy === "prepare" || (!text.trim() && !pdfBase64 && !imageBase64)}>
-            {busy === "prepare" ? "Preparing…" : "Prepare text"}
-          </button>
-        </div>
-        {prepared && <div className="source-summary" role="status">
-          <strong>{prepared.source}</strong>
-          <span>{prepared.summary.paragraphs_ready} paragraphs ready</span>
-          <span>{prepared.summary.junk_lines_removed} junk lines and {prepared.summary.short_paragraphs_removed} short paragraphs removed by the cleaning rules</span>
-          {prepared.pages?.length > 0 && <span>{prepared.pages.filter(p => p.method.includes("OCR")).length} pages OCR’d · {prepared.pages.filter(p => p.method.includes("text layer")).length} text layers</span>}
-        </div>}
-        {prepared?.original_text && <details className="original-preview">
-          <summary>Inspect original extracted text before cleaning</summary>
-          <pre className="deva">{prepared.original_text}</pre>
-          <button type="button" className="text-action" onClick={() => saveFile("konkani_original_extraction.txt", prepared.original_text, "text/plain;charset=utf-8")}>Download original extraction</button>
-        </details>}
-      </section>
-
-      {prepared && <section className="studio-section review-section" aria-labelledby="review-title">
-        <div className="section-heading">
-          <div><p className="section-index">02 / Review &amp; Proofread</p><h2 id="review-title">Choose paragraphs &amp; fix OCR spelling</h2></div>
-          <div className="review-header-actions">
-            <span className="selection-count">{selected.length} of {prepared.paragraphs.length} selected</span>
-            {prepared.paragraphs.length > 0 && <button type="button" className="secondary-button" onClick={runProofread} disabled={busy === "proofread"}>
-              {busy === "proofread" ? "Checking…" : "Check OCR & spelling"}
-            </button>}
-          </div>
-        </div>
-        <p className="section-intro">Language checks use marker-word rules, not a trained classifier. “Uncertain” means no clear marker was found. Use <b>Check OCR &amp; spelling</b> to catch dropped anusvaras (ं), viramas (्), or rare OCR typos with click-to-fix suggestions.</p>
-        {proofread && <p className="proofread-banner" role="status">
-          {proofread.total_issues === 0 ? "No malformed or ultra-rare words detected." : `Found ${proofread.total_issues} candidate OCR / rare-word issues — click a suggestion below to fix it inline.`}
-        </p>}
-        <div className="review-list">
-          {prepared.paragraphs.length === 0 && <p className="section-intro">No paragraphs remained after cleaning (lines with fewer than 3 tokens, boilerplate, or under 70% Devanagari were removed). Inspect the original extracted text above.</p>}
-          {prepared.paragraphs.map(p => {
-            const issues = proofread?.byId?.[p.id] || [];
-            return <article className={`review-row ${p.include ? "is-included" : ""}`} key={p.id}>
-              <label className="review-check"><input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggleParagraph(p.id)} aria-label={`Include paragraph ${p.id}`} /><span /></label>
-              <div className="review-content">
-                <div className="review-meta"><strong>{p.label}</strong><span>{p.tokens} tokens</span><span>{p.invalid_words} malformed words</span></div>
-                <p className="deva review-text">{p.text}</p>
-                <p className="review-markers">Konkani {p.markers.konkani} · Marathi {p.markers.marathi} · Hindi {p.markers.hindi}{p.reason ? ` · Flag: ${p.reason}` : ""}</p>
-                {issues.length > 0 && <div className="proofread-box">
-                  {issues.map((iss, idx) => <div className="proofread-issue" key={`${p.id}-${iss.word}-${idx}`}>
-                    <span className="issue-word deva">{iss.word}</span>
-                    <small className="issue-kind">{iss.kind === "orthography" ? "Malformed" : `Rare (${iss.count}×)`}</small>
-                    <div className="issue-fixes">
-                      {iss.suggestions.length > 0 ? iss.suggestions.map(s => (
-                        <button type="button" className="fix-chip deva" key={s.word} title={`${s.reason} · sim ${s.similarity} · count ${s.count}`} onClick={() => applyCorrection(p.id, iss.word, s.word)}>
-                          → {s.word} <small>{s.reason}</small>
-                        </button>
-                      )) : <small className="limit-note">No close corpus match</small>}
-                    </div>
-                  </div>)}
-                </div>}
-              </div>
-            </article>;
-          })}
-        </div>
-        <div className="section-actions">
-          <span className="limit-note">Only checked paragraphs continue to sentence splitting.</span>
-          <button className="primary-button" type="button" onClick={splitSelected} disabled={!selected.length || busy === "analyze"}>
-            {busy === "analyze" ? "Splitting…" : "Split selected text"}
-          </button>
-        </div>
-      </section>}
-
-      {analysis && <section className="studio-section sentence-section" aria-labelledby="sentences-title">
-        <div className="section-heading">
-          <div><p className="section-index">03 / Sentences, NER &amp; Fluency</p><h2 id="sentences-title">Review sentence boundaries</h2></div>
-          <div className="sentence-stats"><strong>{analysis.sentence_count}</strong><span>sentences</span><strong>{analysis.token_count.toLocaleString()}</strong><span>tokens</span></div>
-        </div>
-
-        <div className="toolbar-row">
-          <label className="toolbar-control">
-            <input type="checkbox" checked={showNer} onChange={e => setShowNer(e.target.checked)} />
-            <span>Highlight named entities</span>
-          </label>
-          <label className="toolbar-control">
-            <span>NER model</span>
-            <select value={nerMethod} onChange={e => changeNerMethod(e.target.value)} disabled={busy === "ner"}>
-              <option value="rules">Rules + Gazetteer</option>
-              <option value="crf">CRF (silver baseline)</option>
-              <option value="bilstm_crf">BiLSTM-CRF (pilot)</option>
-            </select>
-          </label>
-          <button type="button" className="secondary-button" onClick={() => analysis.sentences[0] && compareSentenceTokenizers(analysis.sentences[0].text)} disabled={busy === "tokenize"}>
-            {busy === "tokenize" ? "Tokenising…" : "Compare all 6 tokenisers"}
-          </button>
-          <button type="button" className="secondary-button" onClick={runTranslate} disabled={busy === "translate"}>
-            {busy === "translate" ? "Translating…" : "Translate to English"}
-          </button>
-        </div>
-        {showNer && nerNote && <p className="limit-note">{nerNote} Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p>}
-
-        {tokCompare && <div className="tok-compare-panel">
-          <div className="tok-compare-head">
-            <strong>Subword tokeniser comparison ({tokCompare.word_count} words)</strong>
-            <button type="button" className="text-action" onClick={() => setTokCompare(null)}>Hide</button>
-          </div>
-          <div className="tok-compare-rows">
-            {tokCompare.rows.map(r => <div className="tok-compare-row" key={r.id}>
-              <div className="tok-compare-meta"><strong>{r.name}</strong><span>{r.fertility} pieces/word ({r.piece_count})</span></div>
-              <div className="piece-list deva">{r.pieces.map((p, i) => <span key={`${r.id}-${i}`}>{p}</span>)}</div>
-            </div>)}
-          </div>
+      <main id="top">
+        {error && <div className="studio-error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="text-action" onClick={() => setError("")}>Dismiss</button>
         </div>}
 
-        <div className="sentence-list">
-          {analysis.sentences.map((s, idx) => <article className="sentence-row" key={s.sent_id}>
-            <span className="sentence-number">{String(s.sent_id).padStart(3, "0")}</span>
-            <div>
-              <p className="deva sentence-text">
-                {showNer && s.ner_tokens?.length ? entitySpans(s.ner_tokens).map((span, j) => (
-                  span.type
-                    ? <React.Fragment key={j}><span className={`entity entity-${span.type.toLowerCase()}`}>{span.words.join(" ")}<sup>{span.type}</sup></span>{" "}</React.Fragment>
-                    : <React.Fragment key={j}>{span.words[0]} </React.Fragment>
-                )) : s.text}
-              </p>
-              <div className="sentence-pieces" aria-label="First words split into aksharas">
-                {s.aksharas.map((item, wIdx) => <button type="button" className="akshara-word akshara-btn" key={`${s.sent_id}-${wIdx}-${item.word}`} title={`Inspect "${item.word}" in Explore`} onClick={() => runWordLookup(item.word, embedModel)}><b className="deva">{item.word}</b><small className="deva">{item.parts.join(" · ")}</small></button>)}
-              </div>
-              {translations?.[idx] && <p className="translation" lang="en">{translations[idx]}</p>}
-            </div>
-            <div className="sentence-side">
-              <span className="token-count">{s.tokens} tok</span>
-              {s.fluency && <span className={`fluency-badge ${s.fluency.label === "Natural" ? "good" : s.fluency.label === "Check" ? "warn" : "bad"}`} title={`Per-word perplexity via ${s.fluency.model}`}>
-                {s.fluency.label} · {Math.round(s.fluency.ppl)}
-              </span>}
-            </div>
-          </article>)}
-        </div>
-        {translations?.length > 0 && translationModel && <p className="limit-note">English by {translationModel} (AI4Bharat IndicTrans2, an outside pretrained model; machine translation may be wrong).</p>}
-      </section>}
+        {tab === "overview" && <section className="landing-hero" aria-labelledby="landing-title">
+          <p className="eyebrow">Konkani in Devanagari · final presentation</p>
+          <h1 id="landing-title">From raw scans and text to clean Konkani</h1>
+          <p className="standfirst">Konkani shares its script with Marathi and Hindi, and printed books and newspapers carry OCR noise, boilerplate and broken lines. The studio puts our corpus pipeline in one guided workspace: OCR, cleaning, a Konkani language check, OCR spelling repair, sentence splitting, named entities, and the language models we trained on 15.35 million words.</p>
 
-      {analysis && <section className="studio-section explore-section" aria-labelledby="explore-title">
-        <div className="section-heading"><div><p className="section-index">04 / Explore &amp; Generate</p><h2 id="explore-title">Inspect words, analogies &amp; continuation</h2></div></div>
-
-        <form className="lookup-form" onSubmit={inspectWord}>
-          <label className="studio-field">
-            <span>Word from the text (or click any word above)</span>
-            <input
-              className="studio-input deva"
-              value={word}
-              onFocus={e => { activeInput.current = e.target; }}
-              ref={el => { if (el) el.dataset.field = "word"; }}
-              onChange={e => setWord(e.target.value)}
-              placeholder="उदा. आनी"
-            />
-          </label>
-          <label className="studio-field">
-            <span>Embedding model</span>
-            <select className="studio-select" value={embedModel} onChange={e => { setEmbedModel(e.target.value); if (word.trim()) runWordLookup(word, e.target.value); }}>
-              {(capabilities?.embeddings || ["ft25", "ft", "sg", "cbow", "glove"]).map(m => (
-                <option key={m} value={m}>{EMBED_LABELS[m] || m}</option>
-              ))}
-            </select>
-          </label>
-          <button className="secondary-button" type="submit" disabled={!word.trim() || busy === "lookup"}>{busy === "lookup" ? "Looking up…" : "Inspect word"}</button>
-        </form>
-
-        {wordResult && <div className="word-result">
-          <div className="word-result-title">
-            <strong className="deva">{wordResult.word}</strong>
-            {wordResult.frequency ? <span>Rank {wordResult.frequency.rank.toLocaleString()} · {wordResult.frequency.count.toLocaleString()} corpus occurrences</span> : <span>Not in corpus frequency table</span>}
-            <span className="vocab-pill">{wordResult.in_vocab ? `In ${wordResult.model} vocabulary` : `OOV subword vector (${wordResult.model})`}</span>
+          <div className="corpus-figures" aria-label="Corpus and model figures">
+            <div><strong>15.35M words</strong><span>clean corpus behind every lookup</span></div>
+            <div><strong>PDF · image · text</strong><span>text layers read directly, scans through Tesseract</span></div>
+            <div><strong>Perplexity 806</strong><span>Transformer used for fluency and generation</span></div>
+            <div><strong>6 tokenisers · 5 embeddings</strong><span>BPE, Unigram, FastText, Word2Vec, GloVe</span></div>
           </div>
 
-          <div className="lookup-columns">
-            <div className="lookup-pieces-col">
-              {Object.entries(wordResult.pieces).map(([name, pieces]) => <div className="piece-group" key={name}>
-                <h3>{name.replace("spm_", "").replaceAll("_", " ")}</h3>
-                <div className="piece-list deva">{pieces.map((piece, i) => <span key={`${piece}-${i}`}>{piece}</span>)}</div>
-              </div>)}
-            </div>
-            <div>
-              <h3>Nearest neighbours ({wordResult.model})</h3>
-              <div className="neighbour-list">
-                {wordResult.neighbours.length ? wordResult.neighbours.map(n => <button type="button" className="neighbour-btn" key={n.word} onClick={() => runWordLookup(n.word, embedModel)}>
-                  <b className="deva">{n.word}</b><small>{n.similarity}</small>
-                </button>) : <p className="limit-note">No vector neighbours available for this spelling in {wordResult.model}.</p>}
-              </div>
-            </div>
-            <SemanticMap points={wordResult.map_points} onSelect={w => runWordLookup(w, embedModel)} />
+          <div className="landing-actions">
+            <button type="button" className="primary-button" onClick={() => loadSampleAndOpenWorkspace(true)}>Load sample &amp; try it</button>
+            <button type="button" className="secondary-button" onClick={() => goTab("workspace")}>Open Workspace</button>
+            <button type="button" className="text-action" onClick={() => goTab("how-it-works")}>See how it works</button>
           </div>
 
-          {wordResult.concordance?.available && <div className="concordance-box">
-            <h3>Corpus examples ({wordResult.concordance.sentences_total.toLocaleString()} of {wordResult.concordance.corpus_sentences.toLocaleString()} sentences)</h3>
-            {wordResult.concordance.hits.length > 0 ? wordResult.concordance.hits.map((h, i) => (
-              <div className="concordance-hit" key={i}>
-                <p className="deva">{highlightWord(h.text, wordResult.word)}</p>
-                <small>{h.doc}</small>
-              </div>
-            )) : <p className="limit-note">No exact whole-word sentence hits in the processed corpus.</p>}
-          </div>}
-        </div>}
+          <div className="story">
+            {[
+              ["Import", "Paste text or upload a .txt, PDF or scanned page. PDFs with a text layer are read directly; scans and photos go through OCR."],
+              ["Review", "Every paragraph gets a Konkani, Marathi or Hindi marker count. Pick what to keep and fix OCR spellings with one click."],
+              ["Sentences", "Split into sentences, highlight people, places and dates, score fluency, compare tokenisers and translate to English."],
+              ["Explore & export", "Look up any word's neighbours, analogies and corpus examples, continue a sentence, then download .txt, .tsv, CoNLL or Label Studio files."],
+            ].map(([title, body], i) => <section key={title}>
+              <p className="chapter">{String(i + 1).padStart(2, "0")}</p>
+              <h2>{title}</h2>
+              <p>{body}</p>
+            </section>)}
+          </div>
+        </section>}
 
-        <div className="subtool-grid">
-          <form className="subtool-card" onSubmit={solveAnalogy}>
-            <h3>Word analogy (A : B :: C : ?)</h3>
-            <div className="analogy-inputs">
-              <label className="studio-field"><span>A</span><input className="studio-input deva" value={analogy.a} onChange={e => setAnalogy(v => ({ ...v, a: e.target.value }))} /></label>
-              <label className="studio-field"><span>B</span><input className="studio-input deva" value={analogy.b} onChange={e => setAnalogy(v => ({ ...v, b: e.target.value }))} /></label>
-              <label className="studio-field"><span>C</span><input className="studio-input deva" value={analogy.c} onChange={e => setAnalogy(v => ({ ...v, c: e.target.value }))} /></label>
+        {tab === "how-it-works" && <section className="landing-story" aria-labelledby="story-title">
+          <p className="eyebrow">About the studio</p>
+          <h1 id="story-title">What happens to your text</h1>
+          <p className="standfirst">Each stage shows what changed and why, so you can check the text before you export it. Nothing is written to disk.</p>
+          <div className="story-grid">
+            <article>
+              <p className="story-step">01 / Extract &amp; OCR</p>
+              <h3>Read text, PDFs and scanned pages</h3>
+              <p>Upload <code>.txt</code>, digital PDFs, or scans and photos (<code>PNG</code>, <code>JPEG</code>, <code>TIFF</code>, <code>WEBP</code>). Devanagari text layers are read directly; image pages run through Tesseract <code>mar+hin</code> OCR.</p>
+            </article>
+            <article>
+              <p className="story-step">02 / Clean &amp; proofread</p>
+              <h3>Fix OCR errors and check the language</h3>
+              <p>The same cleaning rules as the corpus: Unicode NFC, boilerplate and non-Devanagari lines removed. Marker words flag Marathi or Hindi paragraphs. The proofreader suggests fixes for dropped anusvaras, viramas and vowel swaps, checked against FastText and corpus counts.</p>
+            </article>
+            <article>
+              <p className="story-step">03 / Sentences, NER &amp; fluency</p>
+              <h3>Split sentences, tag names, score fluency</h3>
+              <p>The splitter protects initials, decimals and Goan datelines. Entities (<code>PER/LOC/ORG/MISC/DATE</code>) come from rules, a CRF or a BiLSTM-CRF pilot. The Transformer LM flags unusual lines. English translation uses IndicTrans2, an outside model.</p>
+            </article>
+            <article>
+              <p className="story-step">04 / Explore &amp; export</p>
+              <h3>Inspect words, then take the data with you</h3>
+              <p>Word frequency, six subword tokenisers, a 2D map of FastText, Word2Vec or GloVe neighbours, analogies, real corpus sentences and neural text generation. Export <code>.txt</code>, <code>.tsv</code>, <code>.conll</code> or Label Studio <code>.json</code>.</p>
+            </article>
+          </div>
+          <div className="landing-actions">
+            <button type="button" className="primary-button" onClick={() => loadSampleAndOpenWorkspace(true)}>Load sample &amp; try it</button>
+            <button type="button" className="secondary-button" onClick={() => goTab("workspace")}>Open Workspace</button>
+          </div>
+        </section>}
+
+        {tab === "workspace" && <>
+          <section id="step-import" className="studio-section" aria-labelledby="source-title">
+            <div className="section-heading">
+              <div><p className="section-index">01 / Import</p><h2 id="source-title">Bring in a text source</h2></div>
+              <button type="button" className="text-action" onClick={() => loadSampleAndOpenWorkspace(false)}>Load sample</button>
             </div>
-            <button type="submit" className="secondary-button" disabled={busy === "analogy"}>{busy === "analogy" ? "Solving…" : "Solve analogy"}</button>
-            {analogyResult && <div className="analogy-results">
-              {analogyResult.results.map(r => <button type="button" className="piece-btn deva" key={r.word} onClick={() => runWordLookup(r.word, embedModel)}>{r.word} <small>{r.similarity}</small></button>)}
+            <div className="source-grid">
+              <label className="upload-zone">
+                <span className="upload-glyph" aria-hidden="true">↑</span>
+                <strong>Choose .txt, PDF, or image</strong>
+                <span>PDF text layers are read directly; scanned pages and images use Tesseract mar+hin OCR.</span>
+                <input ref={fileInputRef} type="file" accept=".txt,.pdf,.png,.jpg,.jpeg,.tif,.tiff,.webp,text/plain,application/pdf,image/png,image/jpeg,image/tiff,image/webp" onChange={handleFile} />
+              </label>
+              <label className="studio-field">
+                <span>{filename === "Pasted text" ? "Or paste text" : pdfBase64 || imageBase64 ? `Selected file: ${filename} (ready to prepare)` : `Text from ${filename}`}</span>
+                <textarea
+                  className="studio-textarea deva"
+                  value={text}
+                  onFocus={e => { activeInput.current = e.target; }}
+                  ref={el => {
+                    if (el) {
+                      el.dataset.field = "text";
+                      if (!activeInput.current || !document.contains(activeInput.current)) activeInput.current = el;
+                    }
+                  }}
+                  onChange={e => { setText(e.target.value); setPdfBase64(""); setImageBase64(""); setFilename("Pasted text"); setError(""); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                  placeholder="पेस्ट करा वा फायल निवडात…"
+                  spellCheck="false"
+                />
+              </label>
+            </div>
+            <div className="section-actions">
+              <span className="limit-note">Up to 300,000 characters · PDFs up to 12 pages / 12 MB · images up to 12 MB</span>
+              <button className="primary-button" type="button" onClick={prepare} disabled={busy === "prepare" || (!text.trim() && !pdfBase64 && !imageBase64)}>
+                {busy === "prepare" ? "Preparing…" : "Prepare text"}
+              </button>
+            </div>
+            {prepared && <div className="source-summary" role="status">
+              <strong>{prepared.source}</strong>
+              <span>{prepared.summary.paragraphs_ready} paragraphs ready</span>
+              <span>{prepared.summary.junk_lines_removed} junk lines and {prepared.summary.short_paragraphs_removed} short paragraphs removed</span>
+              {prepared.pages?.length > 0 && <span>{prepared.pages.filter(p => p.method.includes("OCR")).length} pages OCR’d · {prepared.pages.filter(p => p.method.includes("text layer")).length} text layers</span>}
             </div>}
-          </form>
+            {prepared?.original_text && <details className="original-preview">
+              <summary>Inspect original extracted text before cleaning</summary>
+              <pre className="deva">{prepared.original_text}</pre>
+              <button type="button" className="text-action" onClick={() => saveFile("konkani_original_extraction.txt", prepared.original_text, "text/plain;charset=utf-8")}>Download original extraction</button>
+            </details>}
+          </section>
 
-          <form className="subtool-card" onSubmit={runGenerate}>
-            <h3>Continue a sentence (Neural LM)</h3>
-            <label className="studio-field">
-              <span>Opening Konkani words</span>
-              <input
-                className="studio-input deva"
-                value={genPrompt}
-                onFocus={e => { activeInput.current = e.target; }}
-                ref={el => { if (el) el.dataset.field = "genPrompt"; }}
-                onChange={e => setGenPrompt(e.target.value)}
-              />
-            </label>
-            <div className="gen-controls">
+          {prepared && <section id="step-review" className="studio-section" aria-labelledby="review-title">
+            <div className="section-heading">
+              <div><p className="section-index">02 / Review &amp; proofread</p><h2 id="review-title">Choose paragraphs &amp; fix OCR spelling</h2></div>
+              <div className="review-header-actions">
+                <span className="selection-count">{selected.length} of {prepared.paragraphs.length} selected</span>
+                {prepared.paragraphs.length > 0 && <button type="button" className="secondary-button" onClick={runProofread} disabled={busy === "proofread"}>
+                  {busy === "proofread" ? "Checking…" : "Check OCR & spelling"}
+                </button>}
+              </div>
+            </div>
+            <p className="section-intro">The language check counts marker words; it is not a trained classifier. “Uncertain” means no clear marker was found. <b>Check OCR &amp; spelling</b> finds dropped anusvaras (ं), viramas (्) and rare OCR typos, with click-to-fix suggestions.</p>
+            {proofread && <p className="proofread-banner" role="status">
+              {proofread.total_issues === 0 ? "No malformed or very rare words found." : `Found ${proofread.total_issues} possible OCR or rare-word issues. Click a suggestion to fix it.`}
+            </p>}
+            <div className="review-list">
+              {prepared.paragraphs.length === 0 && <p className="section-intro">No paragraphs remained after cleaning (lines with fewer than 3 tokens, boilerplate, or under 70% Devanagari were removed). Inspect the original extracted text above.</p>}
+              {prepared.paragraphs.map(p => {
+                const issues = proofread?.byId?.[p.id] || [];
+                const isSelected = selected.includes(p.id);
+                return <article className={`review-row ${isSelected ? "is-included" : ""}`} key={p.id}>
+                  <label className="review-check"><input type="checkbox" checked={isSelected} onChange={() => toggleParagraph(p.id)} aria-label={`Include paragraph ${p.id}`} /></label>
+                  <div className="review-content">
+                    <div className="review-meta"><strong className={`lang-label ${p.reason ? "flagged" : p.uncertain ? "uncertain" : "ok"}`}>{p.label}</strong><span>{p.tokens} tokens</span><span>{p.invalid_words} malformed words</span></div>
+                    <p className="deva review-text">{p.text}</p>
+                    <p className="review-markers">Marker words: Konkani {p.markers.konkani} · Marathi {p.markers.marathi} · Hindi {p.markers.hindi}</p>
+                    {issues.length > 0 && <div className="proofread-box">
+                      {issues.map((iss, idx) => <div className="proofread-issue" key={`${p.id}-${iss.word}-${idx}`}>
+                        <span className="issue-word deva">{iss.word}</span>
+                        <small className="issue-kind">{iss.kind === "orthography" ? "Malformed" : `Rare (${iss.count}×)`}</small>
+                        <div className="issue-fixes">
+                          {iss.suggestions.length > 0 ? iss.suggestions.map(s => (
+                            <button type="button" className="fix-chip deva" key={s.word} title={`${s.reason} · similarity ${s.similarity} · count ${s.count}`} onClick={() => applyCorrection(p.id, iss.word, s.word)}>
+                              {s.word} <small>{s.reason}</small>
+                            </button>
+                          )) : <small className="limit-note">No close corpus match</small>}
+                        </div>
+                      </div>)}
+                    </div>}
+                  </div>
+                </article>;
+              })}
+            </div>
+            <div className="section-actions">
+              <span className="limit-note">Only checked paragraphs go on to sentence splitting.</span>
+              <button className="primary-button" type="button" onClick={splitSelected} disabled={!selected.length || busy === "analyze"}>
+                {busy === "analyze" ? "Splitting…" : "Split selected text"}
+              </button>
+            </div>
+          </section>}
+
+          {analysis && <section id="step-sentences" className="studio-section" aria-labelledby="sentences-title">
+            <div className="section-heading">
+              <div><p className="section-index">03 / Sentences, NER &amp; fluency</p><h2 id="sentences-title">Review sentence boundaries</h2></div>
+              <div className="sentence-stats"><strong>{analysis.sentence_count}</strong><span>sentences</span><strong>{analysis.token_count.toLocaleString()}</strong><span>tokens</span></div>
+            </div>
+
+            <div className="toolbar-row">
               <label className="toolbar-control">
-                <span>Model</span>
-                <select value={genModel} onChange={e => setGenModel(e.target.value)}>
-                  <option value="transformer">Transformer (PPL 806)</option>
-                  <option value="lstm">LSTM (PPL 981)</option>
+                <input type="checkbox" checked={showNer} onChange={e => setShowNer(e.target.checked)} />
+                <span>Highlight named entities</span>
+              </label>
+              <label className="toolbar-control">
+                <span>NER model</span>
+                <select value={nerMethod} onChange={e => changeNerMethod(e.target.value)} disabled={busy === "ner"}>
+                  <option value="rules">Rules + gazetteer</option>
+                  <option value="crf">CRF (silver baseline)</option>
+                  {capabilities?.ner_bilstm !== false && <option value="bilstm_crf">BiLSTM-CRF (pilot)</option>}
                 </select>
               </label>
               <label className="toolbar-control">
-                <span>Temp {genTemp}</span>
-                <input type="range" min="0.3" max="1.5" step="0.1" value={genTemp} onChange={e => setGenTemp(e.target.value)} />
+                <input type="checkbox" checked={showAksharas} onChange={e => setShowAksharas(e.target.checked)} />
+                <span>Show aksharas</span>
               </label>
-              <button type="submit" className="secondary-button" disabled={busy === "generate"}>{busy === "generate" ? "Generating…" : "Generate 3"}</button>
+              {capabilities?.translation && <button type="button" className="secondary-button" onClick={runTranslate} disabled={busy === "translate"}>
+                {busy === "translate" ? "Translating…" : "Translate to English"}
+              </button>}
             </div>
-            {genResult && <div className="gen-outputs">
-              {genResult.continuations.map((c, i) => <p className="deva gen-line" key={i}><b>{genResult.prompt}</b> {c}</p>)}
-              <small className="limit-note">Checkpoint: {genResult.checkpoint} · &lt;NUM&gt; stands for any number.</small>
+            {showNer && nerNote && <p className="limit-note">{nerNote} Labels: person (PER), place (LOC), organisation (ORG), other (MISC), date (DATE).</p>}
+
+            {tokCompare && <div className="tok-compare-panel">
+              <div className="tok-compare-head">
+                <strong>Tokenisers on sentence {String(tokCompare.sent_id).padStart(3, "0")} ({tokCompare.word_count} words)</strong>
+                <button type="button" className="text-action" onClick={() => setTokCompare(null)}>Hide</button>
+              </div>
+              <div className="tok-compare-rows">
+                {tokCompare.rows.map(r => <div className="tok-compare-row" key={r.id}>
+                  <div className="tok-compare-meta"><strong>{r.name}</strong><span>{r.fertility} pieces per word ({r.piece_count})</span></div>
+                  <div className="piece-list deva">{r.pieces.map((p, i) => <span key={`${r.id}-${i}`}>{p}</span>)}</div>
+                </div>)}
+              </div>
             </div>}
-          </form>
-        </div>
-      </section>}
 
-      {analysis && <section className="studio-section export-section" aria-labelledby="export-title">
-        <div className="section-heading"><div><p className="section-index">05 / Export</p><h2 id="export-title">Take the prepared text with you</h2></div></div>
-        <div className="export-actions">
-          <button className="secondary-button" type="button" onClick={downloadText}>Download sentences .txt</button>
-          <button className="secondary-button" type="button" onClick={downloadTsv}>Download sentence table .tsv</button>
-          <button className="secondary-button" type="button" onClick={downloadConll}>Download NER .conll</button>
-          <button className="secondary-button" type="button" onClick={downloadLabelStudio}>Download Label Studio .json</button>
-        </div>
-      </section>}
+            <div className="sentence-list">
+              {analysis.sentences.map((s, idx) => <article className="sentence-row" key={s.sent_id}>
+                <span className="sentence-number">{String(s.sent_id).padStart(3, "0")}</span>
+                <div>
+                  <p className="deva sentence-text">
+                    {showNer && s.ner_tokens?.length ? entitySpans(s.ner_tokens).map((span, j) => (
+                      span.type
+                        ? <React.Fragment key={j}><span className={`entity entity-${span.type.toLowerCase()}`}>{span.words.join(" ")}<sup>{span.type}</sup></span>{" "}</React.Fragment>
+                        : <React.Fragment key={j}>{span.words[0]} </React.Fragment>
+                    )) : s.text}
+                  </p>
+                  {showAksharas && <div className="sentence-pieces" aria-label="Words split into aksharas">
+                    {s.aksharas.map((item, wIdx) => <button type="button" className="akshara-word" key={`${s.sent_id}-${wIdx}-${item.word}`} title={`Look up "${item.word}"`} onClick={() => runWordLookup(item.word, embedModel)}><b className="deva">{item.word}</b><small className="deva">{item.parts.join(" · ")}</small></button>)}
+                  </div>}
+                  {translations?.[idx] && <p className="translation" lang="en">{translations[idx]}</p>}
+                </div>
+                <div className="sentence-side">
+                  <span className="token-count">{s.tokens} tokens</span>
+                  {s.fluency && <span className={`fluency-badge ${s.fluency.label === "Natural" ? "good" : s.fluency.label === "Check" ? "warn" : "bad"}`} title={`Per-word perplexity from the ${s.fluency.model}`}>
+                    {s.fluency.label} · {Math.round(s.fluency.ppl)}
+                  </span>}
+                  <button type="button" className="text-action small" onClick={() => compareSentenceTokenizers(s)} disabled={busy === "tokenize"} aria-label={`Compare tokenisers for sentence ${s.sent_id}`}>Tokenisers</button>
+                </div>
+              </article>)}
+            </div>
+            {translations?.length > 0 && translationModel && <p className="limit-note">English by {translationModel} (AI4Bharat IndicTrans2, an outside pretrained model; machine translation may be wrong).</p>}
+          </section>}
 
-      {error && <p className="studio-error" role="alert">{error}</p>}
-      </>}
+          {analysis && <section id="step-explore" className="studio-section" aria-labelledby="explore-title">
+            <div className="section-heading"><div><p className="section-index">04 / Explore &amp; generate</p><h2 id="explore-title">Inspect words, analogies &amp; continuation</h2></div></div>
+            <p className="section-intro">Type a word, or turn on “Show aksharas” above and click any word in a sentence.</p>
 
-      <footer className="studio-footer">
-        <div className="capabilities" aria-label="Available local resources">{CHECKS.map(([key, label]) => <span className={capabilities?.[key] ? "available" : "unavailable"} key={key}><i />{label}</span>)}</div>
-        <p>OCR, language flags, and NER suggestions are research baselines. Verify the text before using it as a final corpus.</p>
-      </footer>
-    </main>
+            <form className="lookup-form" onSubmit={inspectWord}>
+              <label className="studio-field">
+                <span>Word to inspect</span>
+                <input
+                  className="studio-input deva"
+                  value={word}
+                  onFocus={e => { activeInput.current = e.target; }}
+                  ref={el => { if (el) el.dataset.field = "word"; }}
+                  onChange={e => setWord(e.target.value)}
+                  placeholder="उदा. आनी"
+                />
+              </label>
+              <label className="studio-field">
+                <span>Embedding model</span>
+                <select className="studio-select" value={embedModel} onChange={e => { setEmbedModel(e.target.value); if (word.trim()) runWordLookup(word, e.target.value); }}>
+                  {(capabilities?.embeddings || ["ft25", "ft", "sg", "cbow", "glove"]).map(m => (
+                    <option key={m} value={m}>{EMBED_LABELS[m] || m}</option>
+                  ))}
+                </select>
+              </label>
+              <button className="primary-button" type="submit" disabled={!word.trim() || busy === "lookup"}>{busy === "lookup" ? "Looking up…" : "Inspect word"}</button>
+            </form>
+
+            {wordResult && <div className="word-result">
+              <div className="word-result-title">
+                <strong className="deva">{wordResult.word}</strong>
+                {wordResult.frequency ? <span>Rank {wordResult.frequency.rank.toLocaleString()} · {wordResult.frequency.count.toLocaleString()} times in the corpus</span> : <span>Not in the corpus frequency table</span>}
+                <span className="vocab-pill">{wordResult.in_vocab ? `In ${EMBED_LABELS[wordResult.model] || wordResult.model} vocabulary` : `Built from subwords (${EMBED_LABELS[wordResult.model] || wordResult.model})`}</span>
+              </div>
+
+              <div className="lookup-columns">
+                <div className="lookup-pieces-col">
+                  {Object.entries(wordResult.pieces).map(([name, pieces]) => <div className="piece-group" key={name}>
+                    <h3>{name.replace("spm_", "").replaceAll("_", " ")}</h3>
+                    <div className="piece-list deva">{pieces.map((piece, i) => <span key={`${piece}-${i}`}>{piece}</span>)}</div>
+                  </div>)}
+                </div>
+                <div>
+                  <h3>Nearest neighbours</h3>
+                  <div className="neighbour-list">
+                    {wordResult.neighbours.length ? wordResult.neighbours.map(n => <button type="button" className="neighbour-btn" key={n.word} onClick={() => runWordLookup(n.word, embedModel)}>
+                      <b className="deva">{n.word}</b><small>{n.similarity}</small>
+                    </button>) : <p className="limit-note">No neighbours for this spelling in {wordResult.model}.</p>}
+                  </div>
+                </div>
+                <SemanticMap points={wordResult.map_points} onSelect={w => runWordLookup(w, embedModel)} />
+              </div>
+
+              {wordResult.concordance?.available && <div className="concordance-box">
+                <h3>Corpus examples ({wordResult.concordance.sentences_total.toLocaleString()} of {wordResult.concordance.corpus_sentences.toLocaleString()} sentences)</h3>
+                {wordResult.concordance.hits.length > 0 ? wordResult.concordance.hits.map((h, i) => (
+                  <div className="concordance-hit" key={i}>
+                    <p className="deva">{highlightWord(h.text, wordResult.word)}</p>
+                    <small>{h.doc}</small>
+                  </div>
+                )) : <p className="limit-note">No whole-word sentence matches in the corpus.</p>}
+              </div>}
+            </div>}
+
+            <div className="subtool-grid">
+              <form className="subtool-card" onSubmit={solveAnalogy}>
+                <h3>Word analogy (A : B :: C : ?)</h3>
+                <div className="analogy-inputs">
+                  {["a", "b", "c"].map(k => <label className="studio-field" key={k}><span>{k.toUpperCase()}</span><input
+                    className="studio-input deva"
+                    value={analogy[k]}
+                    onFocus={e => { activeInput.current = e.target; }}
+                    ref={el => { if (el) el.dataset.field = k; }}
+                    onChange={e => setAnalogy(v => ({ ...v, [k]: e.target.value }))}
+                  /></label>)}
+                </div>
+                <button type="submit" className="secondary-button" disabled={busy === "analogy"}>{busy === "analogy" ? "Solving…" : "Solve analogy"}</button>
+                {analogyResult && <div className="analogy-results">
+                  {analogyResult.results.map(r => <button type="button" className="piece-btn deva" key={r.word} onClick={() => runWordLookup(r.word, embedModel)}>{r.word} <small>{r.similarity}</small></button>)}
+                </div>}
+              </form>
+
+              <form className="subtool-card" onSubmit={runGenerate}>
+                <h3>Continue a sentence (neural LM)</h3>
+                <label className="studio-field">
+                  <span>Opening Konkani words</span>
+                  <input
+                    className="studio-input deva"
+                    value={genPrompt}
+                    onFocus={e => { activeInput.current = e.target; }}
+                    ref={el => { if (el) el.dataset.field = "genPrompt"; }}
+                    onChange={e => setGenPrompt(e.target.value)}
+                  />
+                </label>
+                <div className="gen-controls">
+                  <label className="toolbar-control">
+                    <span>Model</span>
+                    <select value={genModel} onChange={e => setGenModel(e.target.value)}>
+                      <option value="transformer">Transformer (PPL 806)</option>
+                      <option value="lstm">LSTM (PPL 981)</option>
+                    </select>
+                  </label>
+                  <label className="toolbar-control">
+                    <span>Temperature {genTemp}</span>
+                    <input type="range" min="0.3" max="1.5" step="0.1" value={genTemp} onChange={e => setGenTemp(e.target.value)} />
+                  </label>
+                  <button type="submit" className="secondary-button" disabled={busy === "generate" || !genPrompt.trim()}>{busy === "generate" ? "Generating…" : "Generate 3"}</button>
+                </div>
+                {genResult && <div className="gen-outputs">
+                  {genResult.continuations.map((c, i) => <p className="deva gen-line" key={i}><b>{genResult.prompt}</b> {c}</p>)}
+                  <small className="limit-note">Checkpoint: {genResult.checkpoint} · &lt;NUM&gt; stands for any number.</small>
+                </div>}
+              </form>
+            </div>
+          </section>}
+
+          {analysis && <section id="step-export" className="studio-section" aria-labelledby="export-title">
+            <div className="section-heading"><div><p className="section-index">05 / Export</p><h2 id="export-title">Take the prepared text with you</h2></div></div>
+            <div className="export-actions">
+              <button className="secondary-button" type="button" onClick={downloadText}>Download sentences .txt</button>
+              <button className="secondary-button" type="button" onClick={downloadTsv}>Download sentence table .tsv</button>
+              <button className="secondary-button" type="button" onClick={downloadConll}>Download NER .conll</button>
+              <button className="secondary-button" type="button" onClick={downloadLabelStudio}>Download Label Studio .json</button>
+            </div>
+          </section>}
+        </>}
+
+        <footer className="studio-footer">
+          <p>OCR, language flags and NER suggestions are research baselines. Check the text before using it in a final corpus.</p>
+          <p>Konkani NLP course project · Rohith S Panchamukhi, Rohith Kumar L, Rahul A S, Rohan S</p>
+        </footer>
+      </main>
+    </div>
 
     {tab === "workspace" && <button type="button" className="keyboard-toggle" aria-expanded={keyboardOpen} aria-controls="keyboard" onClick={() => setKeyboardOpen(!keyboardOpen)}>
       {keyboardOpen ? "Close keyboard" : "Konkani keyboard"}
@@ -953,12 +1013,12 @@ export default function App() {
       </div>
       {KEYBOARD_ROWS.map(([label, chars]) => <div className="key-row" key={label}>
         <span>{label}</span>
-        <div>{chars.split(" ").map((c, i) => <button type="button" className="deva" key={`${label}-${i}`} onClick={() => insertKey(c)}>{/^[ािीुूृेैोौॅॉंँः़्]$/.test(c) ? "◌" + c : c}</button>)}</div>
+        <div>{chars.split(" ").map((c, i) => <button type="button" className="deva" key={`${label}-${i}`} onClick={() => insertKey(c)}>{/^[ािीुूृेैोौॅॉंँः़्]$/.test(c) ? "◌" + c : c}</button>)}</div>
       </div>)}
       <div className="key-row">
         <div>
           <button type="button" onClick={() => insertKey("", true)}>Delete</button>
-          <button type="button" onClick={() => insertKey(" ")}>Space</button>
+          <button type="button" className="space-key" onClick={() => insertKey(" ")}>Space</button>
           <button type="button" onClick={() => insertKey(activeInput.current?.tagName === "TEXTAREA" ? "\n" : " ")}>Enter</button>
         </div>
       </div>
